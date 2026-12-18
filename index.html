@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Trip tab">
+<meta name="theme-color" content="#e0177d">
+<title>Trip tab</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="Split trip spends with friends and see who owes whom.">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#170a11);--ink:light-dark(#22101a,#fbeef4);--mut:light-dark(#77606c,#b9a3ae);
+--line:light-dark(#f0e3ea,#33202a);--soft:light-dark(#fdf1f6,#24131c);--card:light-dark(#ffffff,#1f0f17);
+--pink:#e0177d;--pinkd:light-dark(#b80f64,#ff5aa8);--sun:#ffb000;--plum:light-dark(#3b0a2a,#2a0a1d);--ok:light-dark(#1d6b48,#6fd3a4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+body.lock{overflow:hidden}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
+.top{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px))}
+.top h1{font-size:17px;font-weight:700;margin:0;flex:1}
+.ib{width:44px;height:44px;border-radius:22px;border:0;background:transparent;display:grid;place-items:center}
+.ib:hover{background:var(--soft)}
+.ib svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hero{margin:6px 16px 0;border-radius:24px;background:var(--pink);color:#fff;padding:22px 20px 18px;position:relative;overflow:hidden}
+.hero .lbl{font-size:15px;opacity:.92;margin:0}
+.hero .big{font-size:clamp(40px,12vw,56px);font-weight:800;line-height:1.05;letter-spacing:-.02em;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.hero .sub{font-size:14px;opacity:.9;margin:0}
+.hero .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px;margin-top:16px}
+.hero .pill{background:rgba(255,255,255,.18);border-radius:14px;padding:8px 12px;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;justify-content:center}
+.hero .pill small{font-size:13px;opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hero .pill b{font-size:16px;font-weight:700;white-space:nowrap}
+.hero .set{display:block;width:100%;margin-top:12px;background:#fff;color:#b80f64;border:0;border-radius:14px;padding:0 18px;font-weight:700;font-size:16px;min-height:48px}
+.hero .set:disabled{opacity:.6}
+.hero .hl{display:flex;align-items:center;gap:12px}.hero .hl .lbl{flex:1}.hero svg.car{flex:none;width:92px;margin:-6px -4px -10px 0}
+.tabs{display:flex;gap:4px;margin:18px 16px 4px;background:var(--soft);border-radius:12px;padding:4px}
+.tabs button{flex:1;border:0;background:transparent;border-radius:9px;min-height:40px;font-weight:600;color:var(--mut)}
+.tabs button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.note{margin:8px 16px;font-size:13px;color:var(--mut)}
+.day{font-size:13px;color:var(--mut);font-weight:600;padding:16px 16px 4px;margin:0}
+.it{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:transparent;padding:10px 16px;min-height:60px;border-bottom:1px solid var(--line)}
+.it:hover{background:var(--soft)}
+.ic{flex:none;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--soft);color:var(--pinkd)}
+.ic svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.it .tx{flex:1}
+.it .t1{font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it .t2{font-size:13px;color:var(--mut);display:block}
+.it .am{text-align:right;font-variant-numeric:tabular-nums}
+.it .am b{display:block;font-weight:700}
+.it .am span{font-size:13px;color:var(--mut)}
+.it.st .ic{background:light-dark(#fff4d6,#3a2a08);color:light-dark(#8a5a00,#ffcf66)}
+.empty{text-align:center;padding:40px 24px;color:var(--mut)}
+.empty svg{width:120px;margin:0 auto 10px;display:block}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+.sum{padding:8px 16px}
+.sum h2{font-size:15px;margin:18px 0 8px}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:12px;border-radius:6px;background:var(--pink)}
+.bar .tk{background:var(--soft);border-radius:6px}
+.bar span:last-child{font-variant-numeric:tabular-nums;text-align:right}
+.ppl{display:grid;gap:8px}
+.pp{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;background:var(--soft);border-radius:14px;font-size:15px;font-variant-numeric:tabular-nums}
+.pp small{color:var(--mut);display:block;font-size:13px}
+.pp .pos{color:var(--ok);font-weight:700}.pp .neg{color:var(--pinkd);font-weight:700}
+.ghost{border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:44px;padding:0 16px;font-weight:600}
+.fab{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:5;border:0;border-radius:999px;background:var(--pink);color:#fff;font-weight:700;font-size:17px;min-height:56px;padding:0 24px 0 18px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(224,23,125,.38)}
+.fab svg{width:24px;height:24px;stroke:#fff;stroke-width:2.4;fill:none;stroke-linecap:round}
+@media(min-width:700px){.fab{right:calc(50% - 300px)}}
+.scrim{position:fixed;inset:0;background:rgba(20,5,12,.45);z-index:9;display:flex;align-items:flex-end;justify-content:center}
+.scrim[hidden]{display:none}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:92%;max-height:92dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:22px 22px 0 0;padding:8px 18px calc(18px + env(safe-area-inset-bottom,0px));animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+@media(prefers-reduced-motion:reduce){.sheet{animation:none}}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 6px}
+.sh{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.sh h2{flex:1;font-size:18px;margin:0;text-align:center}
+.sh .lk{border:0;background:transparent;color:var(--pinkd);font-weight:600;min-height:44px;min-width:64px;padding:0 4px}
+.sh .lk.go{font-weight:800}
+.sh .lk:disabled{opacity:.4}
+.amt{display:flex;align-items:center;gap:10px;margin:10px 0 14px;border-bottom:2px solid var(--pink);padding-bottom:6px}
+.amt input{flex:1;border:0;background:transparent;font-size:40px;font-weight:800;padding:4px 0;outline:none;font-variant-numeric:tabular-nums;width:100%}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--soft);border-radius:12px;padding:3px;gap:3px}
+.seg button{border:0;background:transparent;border-radius:9px;min-height:42px;padding:0 8px;font-weight:600;font-size:15px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.seg button[aria-pressed=true]{background:var(--pink);color:#fff}
+.amt .seg{flex:none;grid-auto-columns:64px}
+.fl{display:block;font-size:13px;color:var(--mut);font-weight:600;margin:14px 0 6px}
+.in{width:100%;font-size:16px;border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:46px;padding:0 12px}
+.in:focus{border-color:var(--pink);outline:none}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.chips button{border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:44px;padding:0 8px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px;white-space:nowrap}
+.chips button svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chips button[aria-pressed=true]{border-color:var(--pink);background:var(--soft);color:var(--pinkd);font-weight:600}
+.who{display:grid;gap:8px}
+.who label{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;min-height:48px}
+.who label span{flex:1}
+.who input[type=checkbox]{width:22px;height:22px;accent-color:var(--pink)}
+.who input.in{width:120px;min-height:40px;text-align:right}
+.hint{font-size:13px;color:var(--mut);margin:6px 0 0}
+.hint.bad{color:var(--pinkd);font-weight:600}
+.del{margin-top:22px;width:100%;border:0;background:var(--soft);color:var(--pinkd);font-weight:700;border-radius:12px;min-height:48px}
+.prow{display:flex;gap:8px;margin-bottom:8px}
+.prow .in{flex:1}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:12;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font-size:15px;max-width:calc(100% - 32px)}
+.toast[hidden]{display:none}
+.toast button{border:0;background:transparent;color:var(--sun);font-weight:700;min-height:36px}
+.start{max-width:520px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top,0px)) 20px 40px}
+.start .logo{width:72px;height:72px;border-radius:18px;display:block;margin-bottom:16px}
+.start h1{font-size:34px;line-height:1.05;margin:0 0 8px;letter-spacing:-.02em}
+.start p{color:var(--mut);margin:0 0 18px}
+.go{display:block;width:100%;margin-top:20px;border:0;border-radius:14px;background:var(--pink);color:#fff;font-weight:700;font-size:17px;min-height:52px}
+.go:disabled{opacity:.5}
+.recent{margin-top:28px}
+.recent a{display:flex;justify-content:space-between;align-items:center;padding:14px;border:1px solid var(--line);border-radius:14px;margin-bottom:8px;color:inherit;text-decoration:none;font-weight:600}
+.linkbox{display:flex;gap:8px;margin-top:6px}
+.linkbox input{flex:1}
+.debts{display:grid;gap:8px;margin:6px 0}
+.debts button{display:flex;justify-content:space-between;gap:10px;border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:48px;padding:0 14px;align-items:center;font-variant-numeric:tabular-nums}
+.debts button[aria-pressed=true]{border-color:var(--pink);background:var(--soft)}
+</style>
+</head>
+<body>
+<div class="start" id="startView" hidden>
+  <img class="logo" src="icon-192.png" alt="">
+  <h1>Trip tab</h1>
+  <p>Log trip spends in baht or dollars and see who owes whom. Share the link and everyone adds from their own phone, no sign-up.</p>
+  <label class="fl" for="sName">Trip name</label>
+  <input class="in" id="sName" type="text" value="Bangkok trip" autocomplete="off">
+  <label class="fl" for="sPeople">Who is going (comma between names)</label>
+  <input class="in" id="sPeople" type="text" value="Ayers, Skyra" autocomplete="off">
+  <button class="go" id="sGo">Start trip</button>
+  <p class="hint" id="sMsg"></p>
+  <div class="recent" id="sRecent"></div>
+</div>
+
+<div class="wrap" id="appView" hidden>
+  <header class="top">
+    <h1 id="tripName">Trip</h1>
+    <button class="ib" id="shareBtn" aria-label="Invite people"><svg viewBox="0 0 24 24"><path d="M16 8a3 3 0 1 0 0-.01M8 15a3 3 0 1 0 0-.01M16 22a3 3 0 1 0 0-.01"/><path d="M10.6 13.5l2.8-3M10.6 16.5l2.8 3"/></svg></button>
+    <button class="ib" id="setBtn" aria-label="Trip settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </header>
+
+  <section class="hero" aria-live="polite">
+    <div class="hl">
+    <p class="lbl" id="balLbl">Loading your trip…</p>
+    <svg class="car" viewBox="0 0 220 120" aria-hidden="true">
+      <ellipse cx="112" cy="108" rx="96" ry="7" fill="rgba(0,0,0,.18)"/>
+      <rect x="86" y="14" width="44" height="14" rx="4" fill="#ffb000"/>
+      <path d="M44 56 L70 28 Q76 22 86 22 H140 Q150 22 156 30 L178 56 Z" fill="#ff5aa8"/>
+      <path d="M78 52 L92 32 H112 V52 Z M118 52 V32 H140 Q146 32 150 38 L160 52 Z" fill="#3b0a2a" opacity=".85"/>
+      <path d="M20 66 Q20 56 32 56 H192 Q204 56 206 68 L208 88 Q208 96 200 96 H24 Q18 96 18 88 Z" fill="#ffffff" opacity=".95"/>
+      <path d="M20 80 H208 V88 Q208 96 200 96 H24 Q18 96 18 88 Z" fill="#f3d6e5"/>
+      <rect x="22" y="66" width="14" height="8" rx="3" fill="#ffb000"/>
+      <circle cx="62" cy="96" r="15" fill="#22101a"/><circle cx="62" cy="96" r="6" fill="#d9c7d1"/>
+      <circle cx="166" cy="96" r="15" fill="#22101a"/><circle cx="166" cy="96" r="6" fill="#d9c7d1"/>
+    </svg>
+    </div>
+    <p class="big" id="balBig">S$0.00</p>
+    <p class="sub" id="balSub">&nbsp;</p>
+    <div class="row" id="pills"></div>
+    <button class="set" id="settleBtn" disabled>Settle up</button>
+  </section>
+
+  <div class="tabs" role="group" aria-label="View">
+    <button id="tabList" aria-pressed="true">Spends</button>
+    <button id="tabSum" aria-pressed="false">Summary</button>
+  </div>
+  <p class="note" id="storeNote" hidden></p>
+
+  <div id="list"></div>
+  <div id="sum" class="sum" hidden></div>
+</div>
+
+<button class="fab" id="fab"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add spend</button>
+
+<div class="scrim" id="addScrim" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+    <div class="grab"></div>
+    <div class="sh">
+      <button class="lk" id="addCancel">Cancel</button>
+      <h2 id="addTitle">Add spend</h2>
+      <button class="lk go" id="addSave">Save</button>
+    </div>
+    <div class="amt">
+      <input id="fAmt" type="text" inputmode="decimal" placeholder="0" aria-label="Amount" autocomplete="off">
+      <div class="seg" id="fCur" role="group" aria-label="Currency"><button data-v="THB">THB</button><button data-v="SGD">SGD</button></div>
+    </div>
+    <p class="hint" id="fConv">&nbsp;</p>
+    <label class="fl" for="fDesc">What for</label>
+    <input class="in" id="fDesc" type="text" placeholder="Dinner at the night market" autocomplete="off" enterkeyhint="done">
+    <span class="fl">Category</span>
+    <div class="chips" id="fCat" role="group" aria-label="Category"></div>
+    <span class="fl">Paid by</span>
+    <div class="seg" id="fPayer" role="group" aria-label="Paid by"></div>
+    <span class="fl">Split</span>
+    <div class="seg" id="fMode" role="group" aria-label="Split"><button data-v="equal">Equally</button><button data-v="custom">Custom</button></div>
+    <div class="who" id="fWho" style="margin-top:10px"></div>
+    <p class="hint" id="fSplitHint"></p>
+    <label class="fl" for="fDate">Date</label>
+    <input class="in" id="fDate" type="date">
+    <button class="del" id="addDel" hidden>Delete this spend</button>
+  </div>
+</div>
+
+<div class="scrim" id="stScrim" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="stTitle">
+    <div class="grab"></div>
+    <div class="sh">
+      <button class="lk" id="stCancel">Cancel</button>
+      <h2 id="stTitle">Settle up</h2>
+      <button class="lk go" id="stSave">Save</button>
+    </div>
+    <div class="debts" id="stDebts"></div>
+    <span class="fl">Who paid</span>
+    <div class="seg" id="stFrom" role="group" aria-label="Who paid"></div>
+    <span class="fl">To</span>
+    <div class="seg" id="stTo" role="group" aria-label="Paid to"></div>
+    <label class="fl" for="stAmt">Amount in S$</label>
+    <input class="in" id="stAmt" type="text" inputmode="decimal" autocomplete="off">
+    <label class="fl" for="stDate">Date</label>
+    <input class="in" id="stDate" type="date">
+    <p class="hint">This records money you've already handed over. It doesn't move any money.</p>
+    <button class="del" id="stDel" hidden>Delete this payment</button>
+  </div>
+</div>
+
+<div class="scrim" id="cfgScrim" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cfgTitle">
+    <div class="grab"></div>
+    <div class="sh">
+      <span style="min-width:64px"></span>
+      <h2 id="cfgTitle">Trip settings</h2>
+      <button class="lk go" id="cfgDone">Done</button>
+    </div>
+    <span class="fl">Trip link</span>
+    <p class="hint" style="margin:0 0 6px">Anyone with this link can see and add spends. Send it only to people on the trip.</p>
+    <div class="linkbox"><input class="in" id="cLink" type="text" readonly aria-label="Trip link"><button class="ghost" id="cCopy">Copy</button></div>
+    <label class="fl" for="cName">Trip name</label>
+    <input class="in" id="cName" type="text" autocomplete="off">
+    <span class="fl">People</span>
+    <div id="cPeople"></div>
+    <button class="ghost" id="cAdd">Add person</button>
+    <label class="fl" for="cRate">Rate: S$ for 1 baht</label>
+    <input class="in" id="cRate" type="text" inputmode="decimal" autocomplete="off">
+    <p class="hint" id="cRateHint"></p>
+    <p class="hint">The starting rate is Revolut's rate on 18 Dec 2026. Change it to the rate you actually get, such as YouTrip's. All baht spends use this one rate.</p>
+    <p class="hint" id="cStore"></p>
+    <button class="ghost" id="cCopySum" style="margin-top:10px;width:100%">Copy a summary to send</button>
+    <a class="ghost" href="./" style="margin-top:8px;width:100%;display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit">Start another trip</a>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden><span id="toastMsg"></span><button id="toastUndo" hidden>Undo</button></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const parseDay = s => { const [y, m, d] = String(s || today()).split('-').map(Number); return new Date(y, (m || 1) - 1, d || 1); };
+const num = v => { const n = parseFloat(String(v ?? '').replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; };
+const r2 = n => Math.round(n * 100) / 100;
+const sgd = n => 'S$' + r2(Math.abs(n)).toLocaleString('en-SG', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const thb = n => '฿' + r2(n).toLocaleString('en-SG', {maximumFractionDigits: 2});
+const money = (n, cur) => cur === 'THB' ? thb(n) : sgd(n);
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+const ICON = {
+  Food: '<path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v8M7 7h4M17 3c-2 2-2 6 0 8v10"/>',
+  Transport: '<path d="M5 16V9l2-4h10l2 4v7M5 16h14M5 16v3M19 16v3M5 11h14"/><circle cx="8" cy="13.5" r=".6"/><circle cx="16" cy="13.5" r=".6"/>',
+  Stay: '<path d="M3 18V8M3 14h18v4M21 14v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11" r="1.6"/>',
+  Shopping: '<path d="M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0"/>',
+  Fun: '<path d="M4 8a2 2 0 0 0 0 4v4h16v-4a2 2 0 0 1 0-4V4H4zM10 4v16"/>',
+  Other: '<circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/>',
+  settle: '<path d="M4 12h13M13 7l5 5-5 5"/>'
+};
+const CATS = ['Food', 'Transport', 'Stay', 'Shopping', 'Fun', 'Other'];
+const svg = k => '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICON[k] || ICON.Other) + '</svg>';
+
+const DEF = {name: 'Trip', rate: 0.0379, people: [{id: 'p0', name: 'Person 1'}, {id: 'p1', name: 'Person 2'}]};
+let cfg = structuredClone(DEF);
+let items = [];
+let mode = 'loading';      // loading | live | bad
+let cfgLoaded = false, itemsLoaded = false;
+let view = 'list';
+
+/* ---------- storage: Supabase, with an offline copy on this phone ---------- */
+const SB_URL = 'https://hwqkxfktzfirfgurmylv.supabase.co';
+const SB_KEY = 'sb_publishable_VCam1Svy7WbD0aXbNe7SJw_Ilg3fA42'; // publishable key, safe in a browser; tables are locked, only the trip functions are open
+const code = (new URLSearchParams(location.search).get('t') || '').replace(/[^A-Za-z0-9_-]/g, '');
+const LK = 'triptab:' + code, RK = 'triptab:recent';
+let pending = [], busy = false;
+
+async function rpc(fn, args) {
+  const r = await fetch(SB_URL + '/rest/v1/rpc/' + fn, {method: 'POST', headers: {'Content-Type': 'application/json', apikey: SB_KEY}, body: JSON.stringify(args)});
+  const t = await r.text();
+  if (!r.ok) { const e = new Error(t || r.status); e.status = r.status; throw e; }
+  return t ? JSON.parse(t) : null;
+}
+const localLoad = () => { try { const o = JSON.parse(localStorage.getItem(LK) || 'null'); if (o) { cfg = {...DEF, ...o.cfg}; items = o.items || []; pending = o.pending || []; return true; } } catch (e) {} return false; };
+const localSave = () => { try { localStorage.setItem(LK, JSON.stringify({cfg, items, pending})); } catch (e) {} };
+function remember() { try { const r = JSON.parse(localStorage.getItem(RK) || '[]').filter(x => x.code !== code); r.unshift({code, name: cfg.name}); localStorage.setItem(RK, JSON.stringify(r.slice(0, 8))); } catch (e) {} }
+function note(t) { const n = $('storeNote'); n.textContent = t || ''; n.hidden = !t; }
+function applyOp(op) {
+  if (op.k === 'put') { const i = items.findIndex(x => x.id === op.it.id); if (i >= 0) items[i] = op.it; else items.push(op.it); }
+  else if (op.k === 'del') items = items.filter(x => x.id !== op.id);
+  else if (op.k === 'cfg') cfg = {...cfg, ...op.cfg};
+}
+async function flush() {
+  while (pending.length) {
+    const op = pending[0];
+    if (op.k === 'put') await rpc('put_item', {p_code: code, p_id: op.it.id, p_data: op.it});
+    else if (op.k === 'del') await rpc('del_item', {p_code: code, p_id: op.id});
+    else if (op.k === 'cfg') await rpc('save_trip', {p_code: code, p_name: op.cfg.name, p_people: op.cfg.people, p_rate: op.cfg.rate});
+    pending.shift(); localSave();
+  }
+}
+async function pull() {
+  if (busy || !code || !$('cfgScrim').hidden) return;
+  busy = true;
+  try {
+    await flush();
+    const d = await rpc('get_trip', {p_code: code});
+    if (!d) { mode = 'bad'; note("This trip link doesn't match any trip. Check the link you were sent."); render(); return; }
+    cfg = {...DEF, name: d.name, rate: Number(d.rate) || DEF.rate, people: (d.people && d.people.length ? d.people : DEF.people)};
+    items = d.items || [];
+    mode = 'live'; cfgLoaded = itemsLoaded = true;
+    note(''); localSave(); remember(); render();
+  } catch (e) {
+    if (pending.length) note(pending.length + (pending.length === 1 ? ' change' : ' changes') + " waiting to sync. They'll go up when you're back online.");
+    else if (mode === 'loading') note("Can't reach the trip right now. Check your connection.");
+    else note('Offline. Showing your last copy.');
+    if (e.status === 400) { pending.shift(); localSave(); }
+  } finally { busy = false; }
+}
+function queue(op) { pending.push(op); applyOp(op); localSave(); render(); pull(); }
+async function saveItem(it) { queue({k: 'put', it}); return true; }
+async function removeItem(id) { queue({k: 'del', id}); return true; }
+async function saveCfg() { queue({k: 'cfg', cfg: {name: cfg.name, rate: cfg.rate, people: cfg.people.map(p => ({...p}))}}); }
+
+/* ---------- maths ---------- */
+const rate = () => num(cfg.rate) > 0 ? num(cfg.rate) : DEF.rate;
+const toS = (n, cur) => cur === 'THB' ? n * rate() : n;
+const pname = id => cfg.people.find(p => p.id === id)?.name || 'Someone';
+
+function shareMap(e) {
+  const out = {};
+  if (e.split === 'custom') { for (const [k, v] of Object.entries(e.shares || {})) out[k] = toS(num(v), e.cur); }
+  else { const inc = (e.inc && e.inc.length ? e.inc : cfg.people.map(p => p.id)); inc.forEach(k => out[k] = toS(num(e.amt), e.cur) / inc.length); }
+  return out;
+}
+function totals() {
+  const net = {}, share = {}, paid = {}, cat = {};
+  cfg.people.forEach(p => { net[p.id] = 0; share[p.id] = 0; paid[p.id] = 0; });
+  let spent = 0;
+  for (const e of items) {
+    if (e.type === 'settle') { const a = num(e.amt); net[e.from] = (net[e.from] || 0) + a; net[e.to] = (net[e.to] || 0) - a; continue; }
+    const t = toS(num(e.amt), e.cur); spent += t;
+    paid[e.payer] = (paid[e.payer] || 0) + t; net[e.payer] = (net[e.payer] || 0) + t;
+    for (const [k, v] of Object.entries(shareMap(e))) { share[k] = (share[k] || 0) + v; net[k] = (net[k] || 0) - v; }
+    cat[e.cat || 'Other'] = (cat[e.cat || 'Other'] || 0) + t;
+  }
+  return {net, share, paid, cat, spent};
+}
+function debts(net) {
+  const cr = [], dr = [];
+  for (const [k, v] of Object.entries(net)) { if (v > 0.005) cr.push([k, v]); else if (v < -0.005) dr.push([k, -v]); }
+  cr.sort((a, b) => b[1] - a[1]); dr.sort((a, b) => b[1] - a[1]);
+  const out = []; let i = 0, j = 0;
+  while (i < dr.length && j < cr.length) {
+    const m = Math.min(dr[i][1], cr[j][1]);
+    if (m >= 0.005) out.push({from: dr[i][0], to: cr[j][0], amt: r2(m)});
+    dr[i][1] -= m; cr[j][1] -= m;
+    if (dr[i][1] < 0.005) i++; if (cr[j][1] < 0.005) j++;
+  }
+  return out;
+}
+
+/* ---------- render ---------- */
+function render() {
+  $('tripName').textContent = cfg.name || 'Trip';
+  const T = totals(), D = debts(T.net);
+  if (mode === 'loading') { $('balLbl').textContent = 'Loading your trip…'; }
+  else if (!items.length) { $('balLbl').textContent = 'No spends yet'; $('balBig').textContent = 'S$0.00'; $('balSub').textContent = 'Tap Add spend to log the first one.'; }
+  else if (!D.length) { $('balLbl').textContent = 'Everyone is square'; $('balBig').textContent = 'S$0.00'; $('balSub').textContent = 'Nobody owes anything right now.'; }
+  else {
+    $('balLbl').textContent = pname(D[0].from) + ' owes ' + pname(D[0].to);
+    $('balBig').textContent = sgd(D[0].amt);
+    $('balSub').textContent = D.length > 1 ? D.slice(1).map(d => pname(d.from) + ' owes ' + pname(d.to) + ' ' + sgd(d.amt)).join(' · ') : 'At ' + thb(1 / rate()) + ' per S$1';
+  }
+  $('pills').innerHTML = '<span class="pill"><small>Total spent</small><b>' + esc(sgd(T.spent)) + '</b></span>' +
+    cfg.people.map(p => '<span class="pill"><small>' + esc(p.name) + "'s share</small><b>" + esc(sgd(T.share[p.id] || 0)) + '</b></span>').join('');
+  $('settleBtn').disabled = !D.length;
+  $('settleBtn').onclick = () => openSettle();
+
+  // list
+  const L = $('list');
+  if (!items.length) {
+    L.innerHTML = (mode === 'loading') ? '<div class="empty">Loading…</div>' :
+      '<div class="empty"><svg viewBox="0 0 120 70" aria-hidden="true"><rect x="10" y="12" width="100" height="50" rx="10" fill="var(--soft)"/><rect x="22" y="26" width="46" height="7" rx="3.5" fill="var(--pink)"/><rect x="22" y="40" width="30" height="6" rx="3" fill="var(--line)"/><circle cx="92" cy="37" r="11" fill="var(--sun)"/><text x="92" y="42" text-anchor="middle" font-size="14" font-weight="800" fill="#3b0a2a">฿</text></svg><b>Nothing logged yet</b>Add your first spend. Everyone with the link sees it.</div>';
+  } else {
+    const sorted = [...items].sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.at || 0) - (a.at || 0));
+    let out = '', last = '';
+    for (const e of sorted) {
+      if (e.date !== last) { last = e.date; out += '<p class="day">' + esc(parseDay(e.date).toLocaleDateString('en-SG', {weekday: 'short', day: 'numeric', month: 'short'})) + '</p>'; }
+      if (e.type === 'settle') {
+        out += '<button class="it st" data-id="' + esc(e.id) + '"><span class="ic">' + svg('settle') + '</span><span class="tx"><span class="t1">' + esc(pname(e.from)) + ' paid ' + esc(pname(e.to)) + '</span><span class="t2">Settle up</span></span><span class="am"><b>' + esc(sgd(num(e.amt))) + '</b></span></button>';
+      } else {
+        const s = toS(num(e.amt), e.cur);
+        const how = e.split === 'custom' ? 'custom split' : ((e.inc && e.inc.length && e.inc.length < cfg.people.length) ? 'split ' + e.inc.map(pname).join(', ') : 'split equally');
+        out += '<button class="it" data-id="' + esc(e.id) + '"><span class="ic">' + svg(e.cat) + '</span><span class="tx"><span class="t1">' + esc(e.desc || e.cat || 'Spend') + '</span><span class="t2">' + esc(pname(e.payer)) + ' paid · ' + esc(how) + '</span></span><span class="am"><b>' + esc(money(num(e.amt), e.cur)) + '</b>' + (e.cur === 'THB' ? '<span>' + esc(sgd(s)) + '</span>' : '') + '</span></button>';
+      }
+    }
+    L.innerHTML = out;
+  }
+
+  // summary
+  const cats = CATS.map(c => [c, T.cat[c] || 0]).filter(c => c[1] > 0).sort((a, b) => b[1] - a[1]);
+  const max = Math.max(1, ...cats.map(c => c[1]));
+  $('sum').innerHTML =
+    '<h2>Where it went</h2>' + (cats.length ? '<div class="bars">' + cats.map(([c, v]) => '<div class="bar"><span>' + esc(c) + '</span><span class="tk"><i style="width:' + (v / max * 100).toFixed(1) + '%"></i></span><span>' + esc(sgd(v)) + '</span></div>').join('') + '</div>' : '<p class="hint">Nothing yet.</p>') +
+    '<h2>Each person</h2><div class="ppl">' + cfg.people.map(p => { const n = T.net[p.id] || 0; return '<div class="pp"><span>' + esc(p.name) + '<small>Paid ' + esc(sgd(T.paid[p.id] || 0)) + ' · share ' + esc(sgd(T.share[p.id] || 0)) + '</small></span><span class="' + (n > 0.005 ? 'pos' : n < -0.005 ? 'neg' : '') + '">' + (n > 0.005 ? 'gets back ' + esc(sgd(n)) : n < -0.005 ? 'owes ' + esc(sgd(n)) : 'square') + '</span></div>'; }).join('') + '</div>' +
+    '<h2>Total</h2><p style="margin:0;font-size:28px;font-weight:800">' + esc(sgd(T.spent)) + '</p><p class="hint">Baht spends at ' + esc(thb(1 / rate())) + ' per S$1.</p>';
+  $('cStore').textContent = 'Changes sync to everyone with the link within a few seconds.';
+  $('cLink').value = location.origin + location.pathname + '?t=' + code;
+}
+
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('.it'); if (!b) return;
+  const it = items.find(x => x.id === b.dataset.id); if (!it) return;
+  it.type === 'settle' ? openSettle(it) : openAdd(it);
+});
+$('tabList').onclick = () => setView('list');
+$('tabSum').onclick = () => setView('sum');
+function setView(v) { view = v; $('list').hidden = v !== 'list'; $('sum').hidden = v !== 'sum'; $('tabList').setAttribute('aria-pressed', v === 'list'); $('tabSum').setAttribute('aria-pressed', v === 'sum'); }
+
+/* ---------- toast + undo ---------- */
+let tTimer = null, undoFn = null;
+function toast(msg, undo) {
+  $('toastMsg').textContent = msg; undoFn = undo || null; $('toastUndo').hidden = !undo; $('toast').hidden = false;
+  clearTimeout(tTimer); tTimer = setTimeout(() => { $('toast').hidden = true; undoFn = null; }, undo ? 6000 : 4000);
+}
+$('toastUndo').onclick = () => { const f = undoFn; $('toast').hidden = true; undoFn = null; if (f) f(); };
+
+/* ---------- sheets ---------- */
+function openSheet(id) { $(id).hidden = false; document.body.classList.add('lock'); }
+function closeSheet(id) { $(id).hidden = true; document.body.classList.remove('lock'); snap(); }
+for (const id of ['addScrim', 'stScrim', 'cfgScrim']) $(id).addEventListener('click', e => { if (e.target.id === id) { id === 'cfgScrim' ? closeCfg() : closeSheet(id); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('cfgScrim').hidden) closeCfg(); else for (const id of ['addScrim', 'stScrim']) if (!$(id).hidden) closeSheet(id); } });
+
+function segFill(el, opts, val, onPick) {
+  el.innerHTML = opts.map(([v, l]) => '<button type="button" data-v="' + esc(v) + '" aria-pressed="' + (v === val) + '">' + esc(l) + '</button>').join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (b) onPick(b.dataset.v); };
+}
+
+/* add / edit spend */
+let F = null;
+const blank = () => ({id: null, amt: '', cur: 'THB', desc: '', cat: 'Food', payer: cfg.people[0]?.id, split: 'equal', inc: cfg.people.map(p => p.id), shares: {}, date: today(), open: false});
+function openAdd(it) {
+  F = it ? {...structuredClone(it), amt: String(it.amt), shares: Object.fromEntries(Object.entries(it.shares || {}).map(([k, v]) => [k, String(v)])), inc: it.inc && it.inc.length ? [...it.inc] : cfg.people.map(p => p.id), open: true} : {...blank(), open: true};
+  drawAdd(); openSheet('addScrim'); snap();
+  if (!it) setTimeout(() => $('fAmt').focus(), 60);
+}
+function drawAdd() {
+  $('addTitle').textContent = F.id ? 'Edit spend' : 'Add spend';
+  $('addDel').hidden = !F.id;
+  $('fAmt').value = F.amt; $('fDesc').value = F.desc; $('fDate').value = F.date;
+  segFill($('fCur'), [['THB', 'THB'], ['SGD', 'SGD']], F.cur, v => { F.cur = v; drawAdd(); snap(); });
+  $('fCat').innerHTML = CATS.map(c => '<button type="button" data-v="' + c + '" aria-pressed="' + (F.cat === c) + '">' + svg(c) + c + '</button>').join('');
+  segFill($('fPayer'), cfg.people.map(p => [p.id, p.name]), F.payer, v => { F.payer = v; drawAdd(); snap(); });
+  segFill($('fMode'), [['equal', 'Equally'], ['custom', 'Custom']], F.split, v => { F.split = v; drawAdd(); snap(); });
+  $('fWho').innerHTML = cfg.people.map(p => F.split === 'custom'
+    ? '<label><span>' + esc(p.name) + '</span><input class="in" type="text" inputmode="decimal" data-p="' + esc(p.id) + '" value="' + esc(F.shares[p.id] || '') + '" placeholder="0" aria-label="' + esc(p.name) + ' share"></label>'
+    : '<label><span>' + esc(p.name) + '</span><input type="checkbox" data-p="' + esc(p.id) + '"' + (F.inc.includes(p.id) ? ' checked' : '') + ' aria-label="Include ' + esc(p.name) + '"></label>').join('');
+  hints();
+}
+function hints() {
+  const a = num(F.amt);
+  $('fConv').textContent = a > 0 && F.cur === 'THB' ? '≈ ' + sgd(a * rate()) : '\u00a0';
+  let ok = a > 0, msg = '', bad = false;
+  if (F.split === 'custom') {
+    const sum = cfg.people.reduce((s, p) => s + num(F.shares[p.id]), 0), left = r2(a - sum);
+    if (Math.abs(left) >= 0.01) { ok = false; bad = a > 0; msg = left > 0 ? money(left, F.cur) + ' left to assign' : money(-left, F.cur) + ' too much'; }
+    else msg = a > 0 ? 'Adds up.' : '';
+  } else {
+    const n = F.inc.length;
+    if (!n) { ok = false; bad = true; msg = 'Pick at least one person.'; }
+    else if (a > 0) msg = money(a / n, F.cur) + ' each' + (F.cur === 'THB' ? ' (' + sgd(a * rate() / n) + ')' : '');
+  }
+  $('fSplitHint').textContent = msg; $('fSplitHint').className = 'hint' + (bad ? ' bad' : '');
+  $('addSave').disabled = !ok;
+}
+$('fAmt').addEventListener('input', e => { F.amt = e.target.value; hints(); snap(); });
+$('fDesc').addEventListener('input', e => { F.desc = e.target.value; snap(); });
+$('fDate').addEventListener('input', e => { F.date = e.target.value || today(); snap(); });
+$('fCat').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; F.cat = b.dataset.v; for (const x of $('fCat').children) x.setAttribute('aria-pressed', x === b); snap(); });
+$('fWho').addEventListener('input', e => {
+  const p = e.target.dataset.p; if (!p) return;
+  if (e.target.type === 'checkbox') F.inc = cfg.people.map(x => x.id).filter(id => id === p ? e.target.checked : F.inc.includes(id));
+  else F.shares[p] = e.target.value;
+  hints(); snap();
+});
+$('addCancel').onclick = () => { F.open = false; closeSheet('addScrim'); };
+$('addSave').onclick = async () => {
+  const a = r2(num(F.amt)); if (!(a > 0)) return;
+  const old = F.id ? items.find(x => x.id === F.id) : null;
+  const it = {id: F.id || uid('e'), type: 'spend', amt: a, cur: F.cur, desc: F.desc.trim(), cat: F.cat, payer: F.payer, split: F.split, date: F.date || today(), at: old?.at || Date.now()};
+  if (F.split === 'custom') { it.shares = {}; cfg.people.forEach(p => { const v = r2(num(F.shares[p.id])); if (v) it.shares[p.id] = v; }); it.inc = []; }
+  else { it.inc = [...F.inc]; it.shares = {}; }
+  F.open = false; closeSheet('addScrim');
+  if (await saveItem(it)) toast(old ? 'Spend updated' : 'Spend added', old ? () => saveItem(old) : () => removeItem(it.id));
+};
+$('addDel').onclick = async () => {
+  const old = items.find(x => x.id === F.id); F.open = false; closeSheet('addScrim');
+  if (old && await removeItem(old.id)) toast('Spend deleted', () => saveItem(old));
+};
+
+/* settle up */
+let S = null;
+function openSettle(it) {
+  const D = debts(totals().net);
+  S = it ? {id: it.id, from: it.from, to: it.to, amt: String(it.amt), date: it.date} :
+    {id: null, from: D[0]?.from || cfg.people[0]?.id, to: D[0]?.to || cfg.people[1]?.id, amt: D[0] ? D[0].amt.toFixed(2) : '', date: today()};
+  $('stDebts').innerHTML = it ? '' : D.map((d, i) => '<button type="button" data-i="' + i + '" aria-pressed="' + (i === 0) + '"><span>' + esc(pname(d.from)) + ' → ' + esc(pname(d.to)) + '</span><b>' + esc(sgd(d.amt)) + '</b></button>').join('');
+  $('stDebts').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = D[+b.dataset.i]; S.from = d.from; S.to = d.to; S.amt = d.amt.toFixed(2); for (const x of $('stDebts').children) x.setAttribute('aria-pressed', x === b); drawSettle(); };
+  $('stTitle').textContent = it ? 'Edit payment' : 'Settle up';
+  $('stDel').hidden = !it;
+  drawSettle(); openSheet('stScrim');
+}
+function drawSettle() {
+  segFill($('stFrom'), cfg.people.map(p => [p.id, p.name]), S.from, v => { S.from = v; if (S.to === v) S.to = cfg.people.find(p => p.id !== v)?.id; drawSettle(); });
+  segFill($('stTo'), cfg.people.filter(p => p.id !== S.from).map(p => [p.id, p.name]), S.to, v => { S.to = v; drawSettle(); });
+  $('stAmt').value = S.amt; $('stDate').value = S.date;
+  $('stSave').disabled = !(num(S.amt) > 0) || !S.to || S.to === S.from;
+}
+$('stAmt').addEventListener('input', e => { S.amt = e.target.value; $('stSave').disabled = !(num(S.amt) > 0) || !S.to || S.to === S.from; });
+$('stDate').addEventListener('input', e => { S.date = e.target.value || today(); });
+$('stCancel').onclick = () => closeSheet('stScrim');
+$('stSave').onclick = async () => {
+  const old = S.id ? items.find(x => x.id === S.id) : null;
+  const it = {id: S.id || uid('s'), type: 'settle', from: S.from, to: S.to, amt: r2(num(S.amt)), cur: 'SGD', date: S.date || today(), at: old?.at || Date.now()};
+  closeSheet('stScrim');
+  if (await saveItem(it)) toast(old ? 'Payment updated' : 'Payment recorded', old ? () => saveItem(old) : () => removeItem(it.id));
+};
+$('stDel').onclick = async () => { const old = items.find(x => x.id === S.id); closeSheet('stScrim'); if (old && await removeItem(old.id)) toast('Payment deleted', () => saveItem(old)); };
+
+/* settings */
+let cfgDirty = false;
+function used(id) { return items.some(e => e.payer === id || e.from === id || e.to === id || (e.inc || []).includes(id) || (e.shares && id in e.shares)); }
+function drawCfg() {
+  $('cName').value = cfg.name || '';
+  $('cRate').value = String(cfg.rate);
+  $('cRateHint').textContent = 'That is ' + thb(1 / rate()) + ' per S$1.';
+  $('cPeople').innerHTML = cfg.people.map(p => '<div class="prow"><input class="in" data-p="' + esc(p.id) + '" value="' + esc(p.name) + '" aria-label="Name" autocomplete="off"><button class="ghost" data-rm="' + esc(p.id) + '"' + (cfg.people.length <= 2 || used(p.id) ? ' disabled title="Has spends, so it stays"' : '') + '>Remove</button></div>').join('');
+}
+$('setBtn').onclick = () => { drawCfg(); openSheet('cfgScrim'); };
+$('cName').addEventListener('input', e => { cfg.name = e.target.value; cfgDirty = true; });
+$('cRate').addEventListener('input', e => { const v = num(e.target.value); if (v > 0) { cfg.rate = v; cfgDirty = true; $('cRateHint').textContent = 'That is ' + thb(1 / v) + ' per S$1.'; } });
+$('cPeople').addEventListener('input', e => { const p = cfg.people.find(x => x.id === e.target.dataset.p); if (p) { p.name = e.target.value; cfgDirty = true; } });
+$('cPeople').addEventListener('click', e => { const id = e.target.dataset?.rm; if (!id || e.target.disabled) return; cfg.people = cfg.people.filter(p => p.id !== id); cfgDirty = true; drawCfg(); });
+$('cAdd').onclick = () => { cfg.people.push({id: uid('p'), name: 'Friend ' + (cfg.people.length + 1)}); cfgDirty = true; drawCfg(); };
+function closeCfg() {
+  cfg.people.forEach((p, i) => { if (!p.name.trim()) p.name = 'Person ' + (i + 1); });
+  $('cfgScrim').hidden = true; document.body.classList.remove('lock');
+  if (cfgDirty) { cfgDirty = false; saveCfg(); } else render();
+}
+$('cfgDone').onclick = closeCfg;
+
+/* copy summary */
+$('cCopySum').onclick = () => {
+  const T = totals(), D = debts(T.net);
+  const txt = (cfg.name || 'Trip') + ': ' + sgd(T.spent) + ' spent. ' + cfg.people.map(p => p.name + "'s share " + sgd(T.share[p.id] || 0)).join(', ') + '. ' + (D.length ? D.map(d => pname(d.from) + ' owes ' + pname(d.to) + ' ' + sgd(d.amt)).join('; ') + '.' : 'All square.');
+  navigator.clipboard?.writeText(txt).then(() => toast('Summary copied'), () => toast(txt)) ?? toast(txt);
+};
+
+/* invite */
+const link = () => location.origin + location.pathname + '?t=' + code;
+$('shareBtn').onclick = () => {
+  if (navigator.share) navigator.share({title: cfg.name || 'Trip tab', text: 'Add our trip spends here:', url: link()}).catch(() => {});
+  else navigator.clipboard?.writeText(link()).then(() => toast('Trip link copied'), () => { drawCfg(); openSheet('cfgScrim'); });
+};
+$('cCopy').onclick = () => navigator.clipboard?.writeText(link()).then(() => toast('Trip link copied'), () => { $('cLink').select(); });
+
+/* start */
+function snap() {}
+function showStart() {
+  $('startView').hidden = false; $('fab').hidden = true;
+  let r = []; try { r = JSON.parse(localStorage.getItem(RK) || '[]'); } catch (e) {}
+  $('sRecent').innerHTML = r.length ? '<span class="fl">Your trips on this phone</span>' + r.map(x => '<a href="?t=' + encodeURIComponent(x.code) + '"><span>' + esc(x.name || 'Trip') + '</span><span aria-hidden="true">›</span></a>').join('') : '';
+  $('sGo').onclick = async () => {
+    const names = $('sPeople').value.split(',').map(x => x.trim()).filter(Boolean).slice(0, 20);
+    if (names.length < 2) { $('sMsg').textContent = 'Add at least two names.'; return; }
+    $('sGo').disabled = true; $('sMsg').textContent = 'Creating your trip…';
+    try {
+      const c = await rpc('create_trip', {p_name: $('sName').value.trim() || 'Trip', p_people: names.map((n, i) => ({id: 'p' + i, name: n.slice(0, 40)})), p_rate: DEF.rate});
+      location.href = '?t=' + encodeURIComponent(c);
+    } catch (e) { $('sGo').disabled = false; $('sMsg').textContent = "Couldn't create the trip. Check your connection and try again."; }
+  };
+}
+if (!code) showStart();
+else {
+  $('appView').hidden = false;
+  if (localLoad()) { mode = 'live'; itemsLoaded = cfgLoaded = true; pending.forEach(applyOp); }
+  render(); pull();
+  setInterval(() => { if (!document.hidden) pull(); }, 8000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+  addEventListener('online', pull);
+}
+}
+</script>
+</body>
+</html>
