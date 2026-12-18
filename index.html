@@ -76,6 +76,7 @@ body.lock{overflow:hidden}
 .fab{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:5;border:0;border-radius:999px;background:var(--pink);color:#fff;font-weight:700;font-size:17px;min-height:56px;padding:0 24px 0 18px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(224,23,125,.38)}
 .fab svg{width:24px;height:24px;stroke:#fff;stroke-width:2.4;fill:none;stroke-linecap:round}
 @media(min-width:700px){.fab{right:calc(50% - 300px)}}
+.fab[hidden]{display:none}
 .scrim{position:fixed;inset:0;background:rgba(20,5,12,.45);z-index:9;display:flex;align-items:flex-end;justify-content:center}
 .scrim[hidden]{display:none}
 .sheet{background:var(--bg);width:100%;max-width:640px;max-height:92%;max-height:92dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:22px 22px 0 0;padding:8px 18px calc(18px + env(safe-area-inset-bottom,0px));animation:up .22s ease-out}
@@ -471,6 +472,7 @@ function openAdd(it) {
   drawAdd(); openSheet('addScrim'); snap();
   if (!it) setTimeout(() => $('fAmt').focus(), 60);
 }
+$('fab').onclick = () => openAdd();
 function drawAdd() {
   $('addTitle').textContent = F.id ? 'Edit spend' : 'Add spend';
   $('addDel').hidden = !F.id;
