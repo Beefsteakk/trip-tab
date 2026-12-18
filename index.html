@@ -141,6 +141,52 @@ input[type=date].in::-webkit-datetime-edit{padding:0}
 .debts{display:grid;gap:8px;margin:6px 0}
 .debts button{display:flex;justify-content:space-between;gap:10px;border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:48px;padding:0 14px;align-items:center;font-variant-numeric:tabular-nums}
 .debts button[aria-pressed=true]{border-color:var(--pink);background:var(--soft)}
+
+/* Clean, minimal pass (Uber-like): flat surfaces, no glow, bold type, pill chips */
+.hero,.tabs button,.fab span.b,.sgo{box-shadow:none!important}
+.top{padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:8px}
+.top h1{font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.15;transition:font-size .2s}
+.top.scrolled h1{font-size:17px;font-weight:700;letter-spacing:0}
+.ib{width:40px;height:40px;border-radius:20px;background:var(--soft)}
+.ib svg{width:20px;height:20px;stroke-width:2}
+.hero{border-radius:16px;margin-top:10px}
+.hero .lbl{font-weight:500}
+.hero .big{font-weight:800;letter-spacing:-.03em}
+.hero .set{background:#fff;color:#170a11;font-weight:600;min-height:36px;padding:0 16px}
+.tabs{background:transparent;padding:0;gap:8px;margin:18px 16px 2px}
+.tabs button{flex:none;border-radius:999px;min-height:36px;padding:0 16px;background:var(--soft);color:var(--ink);font-weight:600;font-size:15px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.day{font-size:15px;font-weight:700;color:var(--ink);padding:18px 16px 4px}
+.it{border-bottom:0;min-height:64px;padding:8px 16px}
+.ic{width:44px;height:44px;border-radius:22px;color:var(--ink)}
+.ic svg{width:20px;height:20px;stroke-width:2}
+.it .t1{font-weight:600;font-size:16px}
+.it .am b{font-weight:600;font-size:16px}
+.sum h2{font-size:20px;font-weight:800;letter-spacing:-.01em;margin:16px 0 10px}
+.pp{border-radius:12px;padding:14px 16px}
+.pp .pos,.pp .neg{font-weight:600}
+.fab span.b{border-radius:12px;min-height:52px;font-weight:600;font-size:17px}
+.fab svg{stroke-width:2.2;width:20px;height:20px}
+.fabbar{border-top:0}
+.sh h2{font-weight:700}
+.amt{border-bottom-width:1.5px}
+.amt input{font-weight:700;letter-spacing:-.02em}
+.seg{border-radius:10px}.seg button{border-radius:8px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.amt .seg button[aria-pressed=true],.sheet .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.fl{font-size:15px;font-weight:700;color:var(--ink);margin:18px 0 8px}
+.in{background:var(--soft);border:2px solid transparent;border-radius:10px;min-height:48px}
+.in:focus{border-color:var(--ink)}
+.chips button{background:var(--soft);border:2px solid transparent;border-radius:10px;min-height:46px;font-weight:500}
+.chips button svg{stroke-width:2}
+.chips button[aria-pressed=true]{border-color:var(--ink);background:var(--soft);color:var(--ink);font-weight:600}
+.who label{background:var(--soft);border:0;border-radius:10px}
+.who input[type=checkbox]{accent-color:var(--pink)}
+.del,.ghost{border-radius:10px}
+.ghost{background:var(--soft);border:0}
+.sgo{border-radius:12px;font-weight:600}
+.recent a{background:var(--soft);border:0;border-radius:12px}
+.toast{border-radius:10px}
 </style>
 </head>
 <body>
@@ -160,7 +206,7 @@ input[type=date].in::-webkit-datetime-edit{padding:0}
 <div class="wrap" id="appView" hidden>
   <header class="top">
     <div class="tt"><h1 id="tripName">Trip</h1><span class="mini" id="miniBal"></span></div>
-    <button class="ib" id="shareBtn" aria-label="Invite people"><svg viewBox="0 0 24 24"><path d="M16 8a3 3 0 1 0 0-.01M8 15a3 3 0 1 0 0-.01M16 22a3 3 0 1 0 0-.01"/><path d="M10.6 13.5l2.8-3M10.6 16.5l2.8 3"/></svg></button>
+    <button class="ib" id="shareBtn" aria-label="Invite people"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M8 11H6.5A1.5 1.5 0 0 0 5 12.5v7A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H16"/></svg></button>
     <button class="ib" id="setBtn" aria-label="Trip settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </header>
 
