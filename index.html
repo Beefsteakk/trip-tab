@@ -269,7 +269,7 @@ body:has(#map:not([hidden])){overflow:hidden;overscroll-behavior:none;position:f
 .days button small{font-size:16px;font-weight:600;color:inherit}
 .days button[aria-pressed=true]{background:#303039;color:#fff;border:1px solid rgba(255,255,255,.08)}
 .days button[aria-pressed=true] small{opacity:1}
-.dh{font-size:24px;margin:16px 16px 4px}
+.dh{font-size:20px;margin:18px 16px 18px}
 .stop{border-bottom:0;position:relative;padding:14px 16px 14px 16px;align-items:flex-start;cursor:pointer;border-radius:18px;margin:0 6px}
 .stop:hover{background:transparent}
 .stop.on{background:#202029}
@@ -310,22 +310,22 @@ body:has(#map:not([hidden])){overflow:hidden;overscroll-behavior:none;position:f
 .dt.h{background:#fff;color:#0a1733;border-radius:8px}
 .dt.g{background:#3a3a44}
 .dt.s{width:10px;height:10px;margin-top:8px;background:#9cc4ff}
-.tr .b{padding:0 0 18px}
+.tr .b{padding:0 0 28px}
 .tr h3{font-size:17px;font-weight:600;margin:0;line-height:1.3}
 .tr.sb h3{font-size:16px;font-weight:500}
-.tr .w{color:var(--mut);font-size:14px;margin-top:2px}
-.tr .cp{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tr .w{color:var(--mut);font-size:14px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr .cp{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .cpi{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:500;color:#d9d9e0;background:#2a2a33;border-radius:999px;padding:4px 10px}
 .cpi.y{color:#ffd60a;background:rgba(255,214,10,.12)}
 .cpi svg,.hop svg,.xb svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.tr .x{display:none;background:#1f1f26;border-radius:16px;padding:12px;margin-top:10px;font-size:14px;color:#d9d9e0;cursor:default}
+.tr .x{display:none;background:#1f1f26;border-radius:16px;padding:14px 16px;margin-top:12px;line-height:1.5;font-size:14px;color:#d9d9e0;cursor:default}
 .tr.on .x{display:block}
 .tr.on h3{color:var(--pinkd)}
-.x p{margin:0 0 10px}
+.x p{margin:0 0 12px}
 .xa{display:flex;gap:8px}
 .xb{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:0;border-radius:12px;font-weight:600;font-size:15px;text-decoration:none;color:#fff;background:#2a2a33}
 .xb.p{background:var(--pink)}
-.hop{display:grid;grid-template-columns:50px 26px minmax(0,1fr);column-gap:10px;margin:-8px 0 10px}
+.hop{display:grid;grid-template-columns:50px 26px minmax(0,1fr);column-gap:10px;margin:-14px 0 14px}
 .hop .rl{position:relative}
 .hop span{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px;min-height:22px}
 </style>
@@ -747,8 +747,8 @@ function tlRow(s, opts) {
   const chips = (opts.hop ? [] : P.go ? [P.go] : []).concat(P.chips);
   return hop + '<div class="tr' + (s.sub ? ' sb' : '') + (on ? ' on' : '') + '" data-stop="' + esc(s.id) + '" role="button" tabindex="0" aria-expanded="' + on + '">' +
     '<div class="t">' + esc(s.t || '') + '</div><div class="rl">' + dot + '</div><div class="b"><h3>' + esc(s.name) + (s.must ? '<span class="must">Must</span>' : '') + '</h3>' +
-    (chips.length ? '<div class="cp">' + chips.map(cpi).join('') + '</div>' : '') +
-    '<div class="x">' + (P.what ? [P.what] : []).concat(P.tip).map(t => '<p>' + esc(t) + '</p>').join('') + '<div class="xa">' +
+    (P.what ? '<div class="w">' + esc(P.what) + '</div>' : '') + (chips.length ? '<div class="cp">' + chips.map(cpi).join('') + '</div>' : '') +
+    '<div class="x">' + P.tip.map(t => '<p>' + esc(t) + '</p>').join('') + '<div class="xa">' +
     '<a class="xb p" href="' + esc(mapUrl(s)) + '" target="_blank" rel="noopener">' + PIN + 'Google Maps</a></div></div></div></div>';
 }
 function stopRow(s) {
