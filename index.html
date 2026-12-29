@@ -747,8 +747,8 @@ function tlRow(s, opts) {
   const chips = (opts.hop ? [] : P.go ? [P.go] : []).concat(P.chips);
   return hop + '<div class="tr' + (s.sub ? ' sb' : '') + (on ? ' on' : '') + '" data-stop="' + esc(s.id) + '" role="button" tabindex="0" aria-expanded="' + on + '">' +
     '<div class="t">' + esc(s.t || '') + '</div><div class="rl">' + dot + '</div><div class="b"><h3>' + esc(s.name) + (s.must ? '<span class="must">Must</span>' : '') + '</h3>' +
-    (P.what ? '<div class="w">' + esc(P.what) + '</div>' : '') + (chips.length ? '<div class="cp">' + chips.map(cpi).join('') + '</div>' : '') +
-    '<div class="x">' + P.tip.map(t => '<p>' + esc(t) + '</p>').join('') + '<div class="xa">' +
+    (chips.length ? '<div class="cp">' + chips.map(cpi).join('') + '</div>' : '') +
+    '<div class="x">' + (P.what ? [P.what] : []).concat(P.tip).map(t => '<p>' + esc(t) + '</p>').join('') + '<div class="xa">' +
     '<a class="xb p" href="' + esc(mapUrl(s)) + '" target="_blank" rel="noopener">' + PIN + 'Google Maps</a></div></div></div></div>';
 }
 function stopRow(s) {
@@ -777,7 +777,6 @@ function renderPlan() {
     const hb = plan.find(x => x.kind === 'book' && x.pid && x.ll), isHotel = x => hb && x.pid === hb.pid;
     stopNum = {}; let k = 0; main.forEach(x => { if (x.t && !x.sub && x.ll && !isHotel(x) && !x.far) stopNum[x.id] = ++k; });
     $('dayBody').innerHTML = '<h2 class="dh">' + esc(parseDay(d.date).toLocaleDateString('en-SG', {weekday: 'long', day: 'numeric', month: 'short'})) + ': ' + esc(d.title || '') + '</h2>' +
-      (d.note ? '<p class="dn">' + esc(d.note) + '</p>' : '') +
       '<div class="tl">' + main.map((x, i) => tlRow(x, {hop: i > 0, hotel: isHotel(x)})).join('') + '</div>' +
       (back.length ? '<p class="sec">Backup food nearby</p><div class="tl">' + back.map(x => tlRow(x, {})).join('') + '</div>' : '');
   }
