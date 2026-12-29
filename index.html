@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Trip tab">
-<meta name="theme-color" content="#170a11">
+<meta name="theme-color" content="#0a1733">
 <title>Trip tab</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="anonymous">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="Split trip spends with friends and see who owes whom.">
 <style>
 :root{color-scheme:dark;
@@ -187,6 +188,111 @@ input[type=date].in::-webkit-datetime-edit{padding:0}
 .sgo{border-radius:12px;font-weight:600}
 .recent a{background:var(--soft);border:0;border-radius:12px}
 .toast{border-radius:10px}
+
+/* Trip plan: day tabs, bookings, checklist */
+.nav{display:flex;gap:8px;margin:10px 16px 0;overflow-x:auto;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav button{flex:none;border:0;border-radius:999px;min-height:36px;padding:0 16px;background:var(--soft);color:var(--ink);font-weight:600;font-size:15px}
+.nav button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.days{display:flex;gap:8px;overflow-x:auto;padding:14px 16px 4px;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.days button{flex:none;border:0;border-radius:14px;background:var(--soft);padding:8px 0;min-width:62px;text-align:center;line-height:1.2}
+.days button b{display:block;font-size:18px;font-weight:800}
+.days button small{font-size:12px;font-weight:600;color:var(--mut)}
+.days button[aria-pressed=true]{background:var(--pink);color:#fff}
+.days button[aria-pressed=true] small{color:#fff;opacity:.9}
+.dh{font-size:22px;font-weight:800;letter-spacing:-.01em;margin:14px 16px 4px;line-height:1.2}
+.dn{margin:0 16px 6px;color:var(--mut);font-size:14px}
+.stop{display:flex;gap:12px;padding:12px 16px;text-decoration:none;color:inherit;border-bottom:1px solid var(--line)}
+.stop:hover{background:var(--soft)}
+.stop .tm{flex:none;width:50px;font-weight:700;font-variant-numeric:tabular-nums;padding-top:1px}
+.stop .tx{flex:1}
+.stop .nm{font-weight:700;display:block}
+.stop .ds{font-size:14px;color:var(--mut);display:block;margin-top:2px}
+.stop .go{font-size:13px;color:var(--pinkd);font-weight:600;margin-top:4px;display:inline-flex;align-items:center;gap:4px}
+.stop .go svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.stop.sub{padding-top:8px;padding-bottom:8px}
+.stop.sub .tm::before{content:"";display:block;width:2px;height:100%;min-height:28px;background:var(--line);margin-left:20px;border-radius:1px}
+.must{display:inline-block;font-size:11px;font-weight:700;background:var(--pink);color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.sec{font-size:15px;font-weight:700;margin:18px 16px 2px}
+.card{margin:12px 16px;padding:14px 16px;background:var(--soft);border-radius:14px}
+.card h3{margin:0;font-size:17px;font-weight:700}
+.card .wh{font-weight:600;margin-top:2px}
+.card p{margin:4px 0 0;color:var(--mut);font-size:14px}
+.card a{display:inline-flex;margin-top:8px;color:var(--pinkd);font-weight:600;font-size:14px;text-decoration:none}
+.cg h2{font-size:20px;font-weight:800;margin:18px 16px 2px;display:flex;justify-content:space-between;align-items:baseline}
+.cg h2 small{font-size:14px;font-weight:600;color:var(--mut)}
+.ck{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;min-height:52px;border-bottom:1px solid var(--line)}
+.ck label{flex:1;display:flex;align-items:center;gap:12px;min-height:40px}
+.ck input{flex:none;width:22px;height:22px;accent-color:var(--pink)}
+.ck.done label span{text-decoration:line-through;color:var(--mut)}
+.ck .x{flex:none;border:0;background:transparent;color:var(--mut);width:40px;height:40px;font-size:22px;line-height:1;border-radius:20px}
+.ckadd{display:flex;gap:8px;padding:10px 16px}
+.ckadd .in{flex:1}
+.pe{text-align:center;padding:40px 24px;color:var(--mut)}
+
+/* Map look: dark map behind a rounded sheet, floating pill tab bar */
+:root,:root[data-theme]{color-scheme:dark;--bg:#16161b;--ink:#ffffff;--mut:#9b9ba7;--line:rgba(255,255,255,.07);--soft:#25252c;--card:#1d1d23;--pink:#3d8bff;--pinkd:#6aa8ff;--sun:#ffd60a;--plum:#0a1733;--ok:#32d74b;--navy:#0a1733}
+html,body{background:var(--navy)}
+#map{position:fixed;inset:0;z-index:0;background:var(--navy)}
+#map .maplibregl-ctrl-attrib{font-size:10px;background:rgba(10,23,51,.6);color:#b8c2d8}
+#map .maplibregl-ctrl-attrib a{color:#b8c2d8}
+#map .maplibregl-ctrl-top-left{top:env(safe-area-inset-top,0px)}
+.mapbtn{position:fixed;z-index:1;top:calc(12px + env(safe-area-inset-top,0px));right:16px;width:48px;height:48px;border-radius:24px;border:1px solid rgba(255,255,255,.12);background:rgba(28,34,52,.78);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);display:grid;place-items:center;color:#fff}
+.mapbtn svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wrap{position:relative;z-index:2;margin:42vh auto 0;min-height:70vh;background:var(--bg);border-radius:34px 34px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.35);padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+.wrap::before{content:"";position:absolute;top:8px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:rgba(255,255,255,.22);z-index:5}
+.top{border-radius:34px 34px 0 0;padding-top:22px;background:color-mix(in srgb,var(--bg) 88%,transparent)}
+.top.scrolled{padding-top:calc(10px + env(safe-area-inset-top,0px));border-radius:0}
+.top h1{font-size:34px}
+.top.scrolled h1{font-size:17px}
+.ib{background:var(--soft);width:44px;height:44px;border-radius:22px}
+.nav{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:calc(100% - 28px);max-width:520px;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:5px;border-radius:999px;background:rgba(44,44,52,.78);-webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px);border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 30px rgba(0,0,0,.4);overflow:visible}
+.nav button{background:transparent;border-radius:999px;min-height:56px;padding:4px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:600;color:#e9e9ee}
+.nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav button[aria-pressed=true]{background:rgba(255,255,255,.1);color:var(--pinkd)}
+.fabbar{display:none!important}
+.fab{bottom:calc(76px + env(safe-area-inset-bottom,0px));padding-top:0;padding-bottom:6px}
+.fab span.b{max-width:520px;border-radius:999px;background:var(--pink)}
+.toast{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+.hero{background:linear-gradient(160deg,#1f3f8f,#11265e 60%,#0d1c47);border:1px solid rgba(255,255,255,.08);border-radius:24px}
+.hero .set{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.2)}
+.tabs button[aria-pressed=true],.seg button[aria-pressed=true],.amt .seg button[aria-pressed=true],.sheet .seg button[aria-pressed=true]{background:#3a3a44;color:#fff}
+.days{padding:6px 16px 2px;gap:6px}
+.days button{min-width:0;padding:0 16px;min-height:40px;border-radius:999px;background:transparent;color:var(--mut);display:flex;align-items:center;gap:5px;font-size:16px}
+.days button b{display:inline;font-size:16px;font-weight:600}
+.days button small{font-size:16px;font-weight:600;color:inherit}
+.days button[aria-pressed=true]{background:#303039;color:#fff;border:1px solid rgba(255,255,255,.08)}
+.days button[aria-pressed=true] small{opacity:1}
+.dh{font-size:24px;margin:16px 16px 4px}
+.stop{border-bottom:0;position:relative;padding:14px 16px 14px 16px;align-items:flex-start;cursor:pointer;border-radius:18px;margin:0 6px}
+.stop:hover{background:transparent}
+.stop.on{background:#202029}
+.stop::after{content:"";position:absolute;left:78px;right:10px;bottom:0;height:1px;background:var(--line)}
+.stop .tm{width:52px;font-size:19px;font-weight:700;letter-spacing:-.02em;color:#fff;line-height:1.15}
+.stop .nm{font-size:17px;font-weight:600}
+.stop .ds{font-size:14px;line-height:1.4}
+.stop .gm{display:inline-flex;align-items:center;gap:5px;margin-top:8px;padding:6px 12px;border-radius:999px;background:#25252d;color:#fff;font-size:13px;font-weight:600;text-decoration:none;border:1px solid rgba(255,255,255,.08)}
+.stop .gm svg{width:14px;height:14px;stroke:var(--ok);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.stop .num{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:11px;background:var(--pink);color:#fff;font-size:12px;font-weight:700;margin-right:7px;vertical-align:1px;padding:0 6px}
+.stop.sub .tm::before{background:rgba(255,255,255,.12)}
+.stop.sub .nm{font-size:16px}
+.must{background:rgba(50,215,75,.16);color:var(--ok);font-size:11px;letter-spacing:.02em;text-transform:uppercase}
+.sec{color:var(--mut);font-size:13px;text-transform:uppercase;letter-spacing:.06em;margin-top:24px}
+.card{background:#1f1f26;border:1px solid rgba(255,255,255,.06);border-radius:22px;padding:16px 18px}
+.card h3{font-size:18px}
+.card .wh{color:var(--ok)}
+.card a{padding:7px 13px;border-radius:999px;background:#2a2a33;color:#fff}
+.cg h2{font-size:24px}
+.ck input{accent-color:var(--ok)}
+.mk{width:28px;height:28px;border-radius:14px;background:var(--pink);border:2px solid #fff;color:#fff;font:700 12px/24px -apple-system,BlinkMacSystemFont,sans-serif;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.45);cursor:pointer;transition:transform .2s}
+.mk.sub{width:12px;height:12px;border-width:2px;background:#9cc4ff}
+.mk.home{border-radius:9px;background:#fff;color:#0a1733;width:28px;height:28px}
+.mk.on{transform:scale(1.35);background:#fff;color:var(--pink);z-index:3}
+.mk.sub.on{background:#fff}
+.maplibregl-popup-content{background:#1d1d23;color:#fff;border-radius:14px;padding:8px 12px;font:600 14px -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.maplibregl-popup-tip{border-top-color:#1d1d23!important;border-bottom-color:#1d1d23!important}
+@media(min-width:700px){.wrap{border-radius:34px;margin-bottom:40px}}
 </style>
 </head>
 <body>
@@ -203,6 +309,8 @@ input[type=date].in::-webkit-datetime-edit{padding:0}
   <div class="recent" id="sRecent"></div>
 </div>
 
+<div id="map" aria-hidden="true"></div>
+<button class="mapbtn" id="mapFit" aria-label="Show the whole day on the map" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg></button>
 <div class="wrap" id="appView" hidden>
   <header class="top">
     <div class="tt"><h1 id="tripName">Trip</h1><span class="mini" id="miniBal"></span></div>
@@ -210,6 +318,26 @@ input[type=date].in::-webkit-datetime-edit{padding:0}
     <button class="ib" id="setBtn" aria-label="Trip settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </header>
 
+  <div class="nav" role="group" aria-label="Section">
+    <button id="nPlan" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Plan</button>
+    <button id="nSpend" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg>Spends</button>
+    <button id="nBook" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 0 0 4v4h16v-4a2 2 0 0 1 0-4V4H4z" transform="translate(0 2)"/><path d="M10 6v14"/></svg>Bookings</button>
+    <button id="nCheck" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/></svg>Checklist</button>
+  </div>
+
+  <div id="planView">
+    <div class="days" id="dayChips" role="group" aria-label="Day"></div>
+    <div id="dayBody"><div class="pe">Loading…</div></div>
+  </div>
+  <div id="bookView" hidden></div>
+  <div id="checkView" hidden>
+    <section class="cg"><h2>To do <small id="ckTodoN"></small></h2><div id="ckTodo"></div>
+      <form class="ckadd" data-g="todo"><input class="in" type="text" placeholder="Add a to-do" aria-label="Add a to-do" autocomplete="off" enterkeyhint="done"><button class="ghost">Add</button></form></section>
+    <section class="cg"><h2>Packing <small id="ckPackN"></small></h2><div id="ckPack"></div>
+      <form class="ckadd" data-g="pack"><input class="in" type="text" placeholder="Add something to pack" aria-label="Add something to pack" autocomplete="off" enterkeyhint="done"><button class="ghost">Add</button></form></section>
+  </div>
+
+  <div id="spendView" hidden>
   <section class="hero" aria-live="polite">
     <div class="hl">
     <p class="lbl" id="balLbl">Loading your trip…</p>
@@ -243,6 +371,7 @@ input[type=date].in::-webkit-datetime-edit{padding:0}
 
   <div id="list"></div>
   <div id="sum" class="sum" hidden></div>
+  </div>
 </div>
 
 <div class="fabbar" id="fabbar"></div><button class="fab" id="fab" aria-label="Add spend"><span class="b"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add spend</span></button>
@@ -352,6 +481,7 @@ const svg = k => '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICON[k] || IC
 const DEF = {name: 'Trip', rate: 0.0379, people: [{id: 'p0', name: 'Person 1'}, {id: 'p1', name: 'Person 2'}]};
 let cfg = structuredClone(DEF);
 let items = [];
+let plan = [];          // trip plan rows (kind: day | stop | book | check), kept apart from spends
 let mode = 'loading';      // loading | live | bad
 let cfgLoaded = false, itemsLoaded = false;
 let view = 'list';
@@ -369,13 +499,13 @@ async function rpc(fn, args) {
   if (!r.ok) { const e = new Error(t || r.status); e.status = r.status; throw e; }
   return t ? JSON.parse(t) : null;
 }
-const localLoad = () => { try { const o = JSON.parse(localStorage.getItem(LK) || 'null'); if (o) { cfg = {...DEF, ...o.cfg}; items = o.items || []; pending = o.pending || []; return true; } } catch (e) {} return false; };
-const localSave = () => { try { localStorage.setItem(LK, JSON.stringify({cfg, items, pending})); } catch (e) {} };
+const localLoad = () => { try { const o = JSON.parse(localStorage.getItem(LK) || 'null'); if (o) { cfg = {...DEF, ...o.cfg}; items = o.items || []; plan = o.plan || []; pending = o.pending || []; return true; } } catch (e) {} return false; };
+const localSave = () => { try { localStorage.setItem(LK, JSON.stringify({cfg, items, plan, pending})); } catch (e) {} };
 function remember() { try { const r = JSON.parse(localStorage.getItem(RK) || '[]').filter(x => x.code !== code); r.unshift({code, name: cfg.name}); localStorage.setItem(RK, JSON.stringify(r.slice(0, 8))); } catch (e) {} }
 function note(t) { const n = $('storeNote'); n.textContent = t || ''; n.hidden = !t; }
 function applyOp(op) {
-  if (op.k === 'put') { const i = items.findIndex(x => x.id === op.it.id); if (i >= 0) items[i] = op.it; else items.push(op.it); }
-  else if (op.k === 'del') items = items.filter(x => x.id !== op.id);
+  if (op.k === 'put') { const A = op.it.kind ? plan : items; const i = A.findIndex(x => x.id === op.it.id); if (i >= 0) A[i] = op.it; else A.push(op.it); }
+  else if (op.k === 'del') { items = items.filter(x => x.id !== op.id); plan = plan.filter(x => x.id !== op.id); }
   else if (op.k === 'cfg') cfg = {...cfg, ...op.cfg};
 }
 async function flush() {
@@ -395,7 +525,7 @@ async function pull() {
     const d = await rpc('get_trip', {p_code: code});
     if (!d) { mode = 'bad'; note("This trip link doesn't match any trip. Check the link you were sent."); render(); return; }
     cfg = {...DEF, name: d.name, rate: Number(d.rate) || DEF.rate, people: (d.people && d.people.length ? d.people : DEF.people)};
-    items = d.items || [];
+    const all = d.items || []; items = all.filter(x => !x.kind); plan = all.filter(x => x.kind);
     mode = 'live'; cfgLoaded = itemsLoaded = true;
     note(''); localSave(); remember(); render();
   } catch (e) {
@@ -493,6 +623,7 @@ function render() {
     (cats.length > 1 ? '<h2>Where it went</h2>' + (cats.length > 1 ? '<div class="bars">' + cats.map(([c, v]) => '<div class="bar"><span>' + esc(c) + '</span><span class="tk"><i style="width:' + (v / max * 100).toFixed(1) + '%"></i></span><span>' + esc(sgd(v)) + '</span></div>').join('') + '</div>' : '') : '');
   $('cStore').textContent = 'Changes sync to everyone with the link within a few seconds.';
   $('cLink').value = location.origin + location.pathname + '?t=' + code;
+  renderPlan();
 }
 
 $('list').addEventListener('click', e => {
@@ -503,6 +634,179 @@ $('list').addEventListener('click', e => {
 $('tabList').onclick = () => setView('list');
 $('tabSum').onclick = () => setView('sum');
 function setView(v) { view = v; $('list').hidden = v !== 'list'; $('sum').hidden = v !== 'sum'; $('tabList').setAttribute('aria-pressed', v === 'list'); $('tabSum').setAttribute('aria-pressed', v === 'sum'); }
+
+/* ---------- trip plan ---------- */
+const PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.3-6-11a6 6 0 0 1 12 0c0 5.7-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>';
+const mapUrl = it => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(it.q || it.name || '') + (it.pid ? '&query_place_id=' + encodeURIComponent(it.pid) : '');
+const byOrd = (a, b) => (a.ord || 0) - (b.ord || 0);
+const MK = 'triptab:main:' + code, DK = 'triptab:day:' + code;
+let main = (() => { try { return sessionStorage.getItem(MK) || 'plan'; } catch (e) { return 'plan'; } })();
+let selDay = (() => { try { return sessionStorage.getItem(DK) || ''; } catch (e) { return ''; } })();
+let planSig = '', focusId = '', stopNum = {};
+function setMain(v) {
+  main = v; try { sessionStorage.setItem(MK, v); } catch (e) {}
+  const map = {plan: 'nPlan', spend: 'nSpend', book: 'nBook', check: 'nCheck'};
+  for (const [k, id] of Object.entries(map)) { $(id).setAttribute('aria-pressed', k === v); $(k + 'View').hidden = k !== v; }
+  $('fab').hidden = v !== 'spend'; $('fabbar').hidden = v !== 'spend';
+  scrollTo(0, 0); if (window.onScrollTop) window.onScrollTop();
+  if (typeof drawMap === 'function') drawMap();
+}
+$('nPlan').onclick = () => setMain('plan');
+$('nSpend').onclick = () => setMain('spend');
+$('nBook').onclick = () => setMain('book');
+$('nCheck').onclick = () => setMain('check');
+
+function stopRow(s) {
+  const n = stopNum[s.id];
+  return '<div class="stop' + (s.sub ? ' sub' : '') + (s.id === focusId ? ' on' : '') + '" data-stop="' + esc(s.id) + '" role="button" tabindex="0">' +
+    '<span class="tm">' + esc(s.t || '') + '</span><span class="tx"><span class="nm">' + (n ? '<span class="num">' + n + '</span>' : '') + esc(s.name) + (s.must ? '<span class="must">must</span>' : '') + '</span>' +
+    (s.ds ? '<span class="ds">' + esc(s.ds) + '</span>' : '') + '<a class="gm" href="' + esc(mapUrl(s)) + '" target="_blank" rel="noopener">' + PIN + 'Google Maps</a></span></div>';
+}
+function ckRow(c) {
+  return '<div class="ck' + (c.done ? ' done' : '') + '"><label><input type="checkbox" data-ck="' + esc(c.id) + '"' + (c.done ? ' checked' : '') + '><span>' + esc(c.text) + '</span></label>' +
+    '<button class="x" data-ckdel="' + esc(c.id) + '" aria-label="Remove ' + esc(c.text) + '">×</button></div>';
+}
+function renderPlan() {
+  const sig = JSON.stringify(plan) + '|' + selDay + '|' + mode;
+  if (sig === planSig) return; planSig = sig;
+  const days = plan.filter(x => x.kind === 'day').sort(byOrd);
+  if (!days.length) {
+    $('dayChips').innerHTML = '';
+    $('dayBody').innerHTML = '<div class="pe">' + (mode === 'loading' ? 'Loading…' : 'No plan on this trip yet.') + '</div>';
+  } else {
+    if (!days.some(d => d.date === selDay)) selDay = (days.find(d => d.date === today()) || days[0]).date;
+    $('dayChips').innerHTML = days.map(d => '<button data-day="' + esc(d.date) + '" aria-pressed="' + (d.date === selDay) + '"><small>' + esc(d.lbl || '') + '</small><b>' + esc(String(parseDay(d.date).getDate())) + '</b></button>').join('');
+    const d = days.find(x => x.date === selDay);
+    const stops = plan.filter(x => x.kind === 'stop' && x.day === selDay).sort(byOrd);
+    const main = stops.filter(x => !x.bk), back = stops.filter(x => x.bk);
+    stopNum = {}; let k = 0; main.forEach(x => { if (x.t && !x.sub && x.ll) stopNum[x.id] = ++k; });
+    $('dayBody').innerHTML = '<h2 class="dh">' + esc(parseDay(d.date).toLocaleDateString('en-SG', {weekday: 'long', day: 'numeric', month: 'short'})) + ': ' + esc(d.title || '') + '</h2>' +
+      (d.note ? '<p class="dn">' + esc(d.note) + '</p>' : '') + main.map(stopRow).join('') +
+      (back.length ? '<p class="sec">Backup food nearby</p>' + back.map(stopRow).join('') : '');
+  }
+  drawMap();
+  const books = plan.filter(x => x.kind === 'book').sort(byOrd);
+  $('bookView').innerHTML = books.length ? books.map(b => '<div class="card" data-book="' + esc(b.id) + '"><h3>' + esc(b.title) + '</h3>' + (b.when ? '<div class="wh">' + esc(b.when) + '</div>' : '') +
+    (b.lines || []).map(l => '<p>' + esc(l) + '</p>').join('') + (b.q ? '<a href="' + esc(mapUrl(b)) + '" target="_blank" rel="noopener">Open in Google Maps</a>' : '') + '</div>').join('') : '<div class="pe">No bookings added yet.</div>';
+  for (const [g, el, nEl] of [['todo', 'ckTodo', 'ckTodoN'], ['pack', 'ckPack', 'ckPackN']]) {
+    const cs = plan.filter(x => x.kind === 'check' && x.g === g).sort(byOrd);
+    $(el).innerHTML = cs.map(ckRow).join('');
+    $(nEl).textContent = cs.length ? cs.filter(c => c.done).length + ' of ' + cs.length + ' done' : '';
+  }
+}
+$('dayChips').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if (!b) return; selDay = b.dataset.day; focusId = ''; try { sessionStorage.setItem(DK, selDay); } catch (x) {} renderPlan(); fitView(); });
+$('dayBody').addEventListener('click', e => {
+  if (e.target.closest('a')) return;
+  const r = e.target.closest('[data-stop]'); if (r) focusStop(r.dataset.stop);
+});
+$('dayBody').addEventListener('keydown', e => { const r = e.target.closest('[data-stop]'); if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); focusStop(r.dataset.stop); } });
+$('bookView').addEventListener('click', e => { const c = e.target.closest('[data-book]'); if (c && !e.target.closest('a')) focusBook(c.dataset.book); });
+
+/* ---------- map ---------- */
+let map = null, markers = [], mapReady = false, popup = null;
+const CITY = [100.535, 13.74];  // fallback centre until the trip's own places load
+const sheetPad = () => ({top: 70, left: 40, right: 40, bottom: Math.round(innerHeight * 0.58) + 20});
+function loadMap() {
+  if (!code || window.maplibregl) return initMap();
+  const sc = document.createElement('script');
+  sc.src = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'; sc.crossOrigin = 'anonymous';
+  sc.onload = initMap; sc.onerror = () => {}; document.head.appendChild(sc);
+}
+function initMap() {
+  if (map || !window.maplibregl) return;
+  try {
+    map = new maplibregl.Map({
+      container: 'map', attributionControl: false, center: CITY, zoom: 11.5, pitchWithRotate: false, dragRotate: false,
+      style: {version: 8, sources: {
+        sat: {type: 'raster', tileSize: 256, maxzoom: 18, tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], attribution: 'Imagery © Esri, Maxar, Earthstar Geographics'},
+        lab: {type: 'raster', tileSize: 256, tiles: ['a', 'b', 'c', 'd'].map(x => 'https://' + x + '.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}@2x.png'), attribution: '© OpenStreetMap contributors © CARTO'}},
+        layers: [{id: 'bg', type: 'background', paint: {'background-color': '#0a1733'}},
+          {id: 'sat', type: 'raster', source: 'sat', paint: {'raster-opacity': .62, 'raster-saturation': -.15, 'raster-brightness-max': .8, 'raster-contrast': .08}},
+          {id: 'lab', type: 'raster', source: 'lab', paint: {'raster-opacity': .95}}]}
+    });
+    map.touchZoomRotate.disableRotation();
+    map.addControl(new maplibregl.AttributionControl({compact: true}), 'top-left');
+    map.on('load', () => {
+      map.addSource('route', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+      map.addLayer({id: 'route-glow', type: 'line', source: 'route', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#6aa8ff', 'line-width': 9, 'line-opacity': .18, 'line-blur': 3}});
+      map.addLayer({id: 'route', type: 'line', source: 'route', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#9cc4ff', 'line-width': 3, 'line-opacity': .9}});
+      mapReady = true; drawMap(true);
+    });
+    $('mapFit').hidden = false;
+  } catch (e) { map = null; }
+}
+function setRoute(coords) { if (mapReady) map.getSource('route').setData({type: 'FeatureCollection', features: coords.length > 1 ? [{type: 'Feature', geometry: {type: 'LineString', coordinates: coords}}] : []}); }
+function addMk(ll, cls, label, onClick, id) {
+  const el = document.createElement('div'); el.className = 'mk ' + cls; el.textContent = label || ''; if (id) el.dataset.mk = id;
+  if (onClick) el.addEventListener('click', ev => { ev.stopPropagation(); onClick(); });
+  markers.push(new maplibregl.Marker({element: el}).setLngLat(ll).addTo(map));
+}
+function hotelLL() { const h = plan.find(x => x.kind === 'book' && x.ll); return h ? h.ll : CITY; }
+let lastDrawn = '';
+function drawMap(force) {
+  if (!mapReady) return;
+  const key = main + '|' + selDay + '|' + JSON.stringify(plan.filter(x => x.ll).map(x => [x.id, x.ll, x.day]));
+  if (key === lastDrawn && !force) return; lastDrawn = key;
+  markers.forEach(m => m.remove()); markers = [];
+  if (popup) { popup.remove(); popup = null; }
+  if (main === 'book') {
+    addMk(hotelLL(), 'home', 'H', () => focusBook('b-hotel'));
+    const fl = plan.find(x => x.kind === 'book' && x.from); setRoute(fl ? [fl.from, hotelLL()] : []);
+  } else if (main === 'plan') {
+    const stops = plan.filter(x => x.kind === 'stop' && x.day === selDay && x.ll && !x.bk).sort(byOrd);
+    addMk(hotelLL(), 'home', 'H');
+    stops.forEach(x => addMk(x.ll, stopNum[x.id] ? '' : 'sub', stopNum[x.id] ? String(stopNum[x.id]) : '', () => focusStop(x.id), x.id));
+    setRoute(stops.filter(x => stopNum[x.id]).map(x => x.ll));
+    if (focusId) markOn(focusId);
+  } else {
+    addMk(hotelLL(), 'home', 'H');
+    setRoute([]);
+  }
+  fitView(true);
+}
+function fitView(quick) {
+  if (!mapReady) return;
+  let pts = [];
+  if (main === 'book') pts = plan.filter(x => x.kind === 'book' && x.ll).map(x => x.ll).concat(plan.filter(x => x.kind === 'book' && x.from).map(x => x.from));
+  else if (main === 'plan') pts = plan.filter(x => x.kind === 'stop' && x.day === selDay && x.ll && !x.bk && !x.far).map(x => x.ll);
+  if (pts.length < 2) { map.easeTo({center: pts[0] || hotelLL(), zoom: 13.5, padding: sheetPad(), duration: quick ? 0 : 800}); return; }
+  const b = pts.reduce((bb, p) => bb.extend(p), new maplibregl.LngLatBounds(pts[0], pts[0]));
+  map.fitBounds(b, {padding: sheetPad(), maxZoom: 15.5, duration: quick ? 0 : 900});
+}
+function markOn(id) { document.querySelectorAll('.mk.on').forEach(m => m.classList.remove('on')); const m = document.querySelector('.mk[data-mk="' + CSS.escape(id) + '"]'); if (m) m.classList.add('on'); }
+function focusStop(id) {
+  const s = plan.find(x => x.id === id); if (!s) return;
+  focusId = id;
+  document.querySelectorAll('.stop.on').forEach(r => r.classList.remove('on'));
+  const row = document.querySelector('[data-stop="' + CSS.escape(id) + '"]'); if (row) row.classList.add('on');
+  if (!s.ll || !mapReady) return;
+  if (s.bk) drawMap(true);
+  scrollTo({top: 0, behavior: 'smooth'});
+  if (s.bk) addMk(s.ll, 'sub on', '', null, id); else markOn(id);
+  if (popup) popup.remove();
+  popup = new maplibregl.Popup({offset: 18, closeButton: false}).setLngLat(s.ll).setText((s.t ? s.t + '  ' : '') + s.name).addTo(map);
+  map.flyTo({center: s.ll, zoom: 16, padding: sheetPad(), duration: 1100, essential: true});
+}
+function focusBook(id) {
+  const b = plan.find(x => x.id === id); if (!b || !b.ll || !mapReady) return;
+  scrollTo({top: 0, behavior: 'smooth'});
+  map.flyTo({center: b.ll, zoom: 15.5, padding: sheetPad(), duration: 1100});
+}
+$('mapFit').onclick = () => { focusId = ''; document.querySelectorAll('.stop.on').forEach(r => r.classList.remove('on')); markOn(''); if (popup) { popup.remove(); popup = null; } fitView(); };
+$('checkView').addEventListener('change', e => {
+  const id = e.target.dataset?.ck; if (!id) return;
+  const c = plan.find(x => x.id === id); if (!c) return;
+  hap(); saveItem({...c, done: e.target.checked});
+});
+$('checkView').addEventListener('click', e => {
+  const id = e.target.dataset?.ckdel; if (!id) return;
+  const c = plan.find(x => x.id === id); if (!c) return;
+  removeItem(id); toast('Removed "' + c.text.slice(0, 30) + '"', () => saveItem(c));
+});
+document.querySelectorAll('.ckadd').forEach(f => f.addEventListener('submit', e => {
+  e.preventDefault(); const inp = f.querySelector('input'); const t = inp.value.trim(); if (!t) return;
+  saveItem({kind: 'check', id: uid('c'), g: f.dataset.g, text: t.slice(0, 200), done: false, ord: Date.now()}); inp.value = '';
+}));
 
 /* ---------- toast + undo ---------- */
 let tTimer = null, undoFn = null;
@@ -683,10 +987,11 @@ if (!code) showStart();
 else {
   $('appView').hidden = false;
   const topEl = document.querySelector('.top'), heroEl = document.querySelector('.hero');
-  const onScroll = () => topEl.classList.toggle('scrolled', heroEl.getBoundingClientRect().bottom < topEl.offsetHeight + 4);
+  const onScroll = () => topEl.classList.toggle('scrolled', main === 'spend' ? heroEl.getBoundingClientRect().bottom < topEl.offsetHeight + 4 : scrollY > 24);
+  window.onScrollTop = onScroll;
   addEventListener('scroll', onScroll, {passive: true}); onScroll();
   if (localLoad()) { mode = 'live'; itemsLoaded = cfgLoaded = true; pending.forEach(applyOp); }
-  render(); pull();
+  render(); setMain(['plan', 'spend', 'book', 'check'].includes(main) ? main : 'plan'); pull(); loadMap();
   setInterval(() => { if (!document.hidden) pull(); }, 8000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
   addEventListener('online', pull);
