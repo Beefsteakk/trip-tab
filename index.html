@@ -298,6 +298,36 @@ html,body{background:var(--navy)}
 .leaflet-tooltip.tip{background:#1d1d23;color:#fff;border:0;border-radius:12px;padding:6px 11px;font:600 14px -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.5)}
 .leaflet-tooltip.tip::before{border-top-color:#1d1d23}
 @media(min-width:700px){.wrap{border-radius:34px;margin-bottom:40px}}
+.tl{padding:6px 12px 0 8px}
+.tr{display:grid;grid-template-columns:50px 26px minmax(0,1fr);column-gap:10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tr .t{font-weight:700;font-size:17px;text-align:right;padding-top:2px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.tr .rl{position:relative;display:flex;justify-content:center}
+.tr .rl::after,.hop .rl::after{content:"";position:absolute;width:2px;background:rgba(255,255,255,.1);left:50%;margin-left:-1px}
+.tr .rl::after{top:28px;bottom:0}
+.hop .rl::after{top:0;bottom:0}
+.tl > :last-child .rl::after{display:none}
+.dt{position:relative;z-index:1;width:26px;height:26px;border-radius:13px;background:var(--pink);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+.dt.h{background:#fff;color:#0a1733;border-radius:8px}
+.dt.g{background:#3a3a44}
+.dt.s{width:10px;height:10px;margin-top:8px;background:#9cc4ff}
+.tr .b{padding:0 0 18px}
+.tr h3{font-size:17px;font-weight:600;margin:0;line-height:1.3}
+.tr.sb h3{font-size:16px;font-weight:500}
+.tr .w{color:var(--mut);font-size:14px;margin-top:2px}
+.tr .cp{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cpi{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:500;color:#d9d9e0;background:#2a2a33;border-radius:999px;padding:4px 10px}
+.cpi.y{color:#ffd60a;background:rgba(255,214,10,.12)}
+.cpi svg,.hop svg,.xb svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tr .x{display:none;background:#1f1f26;border-radius:16px;padding:12px;margin-top:10px;font-size:14px;color:#d9d9e0;cursor:default}
+.tr.on .x{display:block}
+.tr.on h3{color:var(--pinkd)}
+.x p{margin:0 0 10px}
+.xa{display:flex;gap:8px}
+.xb{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:0;border-radius:12px;font-weight:600;font-size:15px;text-decoration:none;color:#fff;background:#2a2a33}
+.xb.p{background:var(--pink)}
+.hop{display:grid;grid-template-columns:50px 26px minmax(0,1fr);column-gap:10px;margin:-8px 0 10px}
+.hop .rl{position:relative}
+.hop span{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px;min-height:22px}
 </style>
 </head>
 <body>
@@ -661,6 +691,66 @@ $('nSpend').onclick = () => setMain('spend');
 $('nBook').onclick = () => setMain('book');
 $('nCheck').onclick = () => setMain('check');
 
+const IC = {
+  clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  cash: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>',
+  car: '<svg viewBox="0 0 24 24"><path d="M5 16V11l2-5h10l2 5v5M5 16h14M7 19v-3M17 19v-3M5 12h14"/></svg>',
+  walk: '<svg viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="1.8"/><path d="M10 21l2-6 3 3v3M9 12l2-4 3 2 3 1M11 8l-2 5"/></svg>',
+  book: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+  map: '<svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>'
+};
+const SHORT = /^(lunch|dinner|breakfast|snack|early dinner|light lunch|late dinner)$/i;
+const PC = new WeakMap();
+const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+function parts(s) {
+  if (PC.has(s)) return PC.get(s);
+  const P = {what: '', go: null, chips: [], tip: []};
+  const sen = String(s.ds || '').replace(/\.\s+(?=[A-Z0-9"(])/g, '.\u0001').split('\u0001').map(x => x.trim()).filter(Boolean);
+  const rest = [];
+  for (const raw of sen) {
+    let x = raw.replace(/\.$/, ''), m;
+    if (/cash only|(^|, )cash(,|;|$)/i.test(x)) P.chips.push(['cash', 'Cash only', 1]);
+    if (/booking required|book the|book through|book by|book first/i.test(x)) P.chips.push(['book', 'Book ahead', 1]);
+    else if (/takes bookings/i.test(x)) P.chips.push(['book', 'Takes bookings']);
+    if (/^(Open|Opens|Closes)\b/i.test(x) && /\d/.test(x)) {
+      if (/break|expect|could/i.test(x)) { rest.push(raw); continue; }
+      const segs = x.split(/,\s*/); const k = /\d/.test(segs[0]) ? 1 : 2;
+      let h = segs.slice(0, k).join(', ');
+      const more = segs.slice(k).filter(t => !/^(cash( only)?|booking required|takes bookings)$/i.test(t));
+      if (more.length) rest.push(cap(more.join(', ')) + '.');
+      h = h.replace(/^Open till /i, 'Till ').replace(/^Opens /i, 'From ').replace(/^Closes /i, 'Till ').replace(/^Open /i, '').replace(/ to /g, '–');
+      P.chips.unshift(['clock', h]);
+      continue;
+    }
+    if ((m = x.match(/(?:,\s*)?Grab (?:about )?(\d+) min/i))) { P.go = ['car', m[1] + ' min Grab']; x = x.replace(m[0], ''); }
+    else if ((m = x.match(/(?:,\s*)?(?:about )?(\d+) min walk/i))) { P.go = ['walk', m[1] + ' min walk']; x = x.replace(m[0], ''); }
+    else if (/^About (\d+) min$/i.test(x) && /grab|back|hotel|suvarnabhumi/i.test(s.name)) { P.go = ['car', x.match(/(\d+) min/)[1] + ' min Grab']; x = ''; }
+    x = x.replace(/^[,\s]+/, '').trim();
+    if (!x || /^(cash only|cash|takes bookings)$/i.test(x)) continue;
+    rest.push(cap(x) + (/[.!?]$/.test(x) ? '' : '.'));
+  }
+  if (rest.length) {
+    const f = rest[0].replace(/\.$/, '');
+    if (SHORT.test(f) && rest[1] && rest[1].length <= 60) { P.what = f + ' · ' + rest[1].replace(/\.$/, ''); rest.splice(0, 2); }
+    else if (SHORT.test(f) || f.length <= 64) { P.what = f; rest.splice(0, 1); }
+    else { const c = f.split(/[,;]\s*/); if (c[0].length <= 48 && c.length > 1 && !/\([^)]*$/.test(c[0])) { P.what = c[0]; rest[0] = cap(c.slice(1).join(', ')) + '.'; } }
+  }
+  P.tip = rest;
+  const seen = {}; P.chips = P.chips.filter(c => !seen[c[1]] && (seen[c[1]] = 1));
+  PC.set(s, P); return P;
+}
+const cpi = ([i, t, y]) => '<span class="cpi' + (y ? ' y' : '') + '">' + IC[i] + esc(t) + '</span>';
+function tlRow(s, opts) {
+  const P = parts(s), n = stopNum[s.id], on = s.id === focusId;
+  const dot = opts.hotel ? '<span class="dt h">H</span>' : n ? '<span class="dt">' + n + '</span>' : s.sub || !s.t ? '<span class="dt s"></span>' : '<span class="dt g"></span>';
+  const hop = opts.hop && P.go ? '<div class="hop"><div></div><div class="rl"></div><span>' + IC[P.go[0]] + esc(P.go[1]) + '</span></div>' : '';
+  const chips = (opts.hop ? [] : P.go ? [P.go] : []).concat(P.chips);
+  return hop + '<div class="tr' + (s.sub ? ' sb' : '') + (on ? ' on' : '') + '" data-stop="' + esc(s.id) + '" role="button" tabindex="0" aria-expanded="' + on + '">' +
+    '<div class="t">' + esc(s.t || '') + '</div><div class="rl">' + dot + '</div><div class="b"><h3>' + esc(s.name) + (s.must ? '<span class="must">Must</span>' : '') + '</h3>' +
+    (P.what ? '<div class="w">' + esc(P.what) + '</div>' : '') + (chips.length ? '<div class="cp">' + chips.map(cpi).join('') + '</div>' : '') +
+    '<div class="x">' + P.tip.map(t => '<p>' + esc(t) + '</p>').join('') + '<div class="xa">' + (s.ll ? '<button class="xb" data-show="' + esc(s.id) + '">' + IC.map + 'Show on map</button>' : '') +
+    '<a class="xb p" href="' + esc(mapUrl(s)) + '" target="_blank" rel="noopener">' + PIN + 'Google Maps</a></div></div></div></div>';
+}
 function stopRow(s) {
   const n = stopNum[s.id];
   return '<div class="stop' + (s.sub ? ' sub' : '') + (s.id === focusId ? ' on' : '') + '" data-stop="' + esc(s.id) + '" role="button" tabindex="0">' +
@@ -672,7 +762,7 @@ function ckRow(c) {
     '<button class="x" data-ckdel="' + esc(c.id) + '" aria-label="Remove ' + esc(c.text) + '">×</button></div>';
 }
 function renderPlan() {
-  const sig = JSON.stringify([...plan].sort((a, b) => a.id < b.id ? -1 : 1)) + '|' + selDay + '|' + mode;
+  const sig = JSON.stringify([...plan].sort((a, b) => a.id < b.id ? -1 : 1)) + '|' + selDay + '|' + mode + '|' + focusId;
   if (sig === planSig) return; planSig = sig;
   const days = plan.filter(x => x.kind === 'day').sort(byOrd);
   if (!days.length) {
@@ -687,8 +777,9 @@ function renderPlan() {
     const hb = plan.find(x => x.kind === 'book' && x.pid && x.ll), isHotel = x => hb && x.pid === hb.pid;
     stopNum = {}; let k = 0; main.forEach(x => { if (x.t && !x.sub && x.ll && !isHotel(x) && !x.far) stopNum[x.id] = ++k; });
     $('dayBody').innerHTML = '<h2 class="dh">' + esc(parseDay(d.date).toLocaleDateString('en-SG', {weekday: 'long', day: 'numeric', month: 'short'})) + ': ' + esc(d.title || '') + '</h2>' +
-      (d.note ? '<p class="dn">' + esc(d.note) + '</p>' : '') + main.map(stopRow).join('') +
-      (back.length ? '<p class="sec">Backup food nearby</p>' + back.map(stopRow).join('') : '');
+      (d.note ? '<p class="dn">' + esc(d.note) + '</p>' : '') +
+      '<div class="tl">' + main.map((x, i) => tlRow(x, {hop: i > 0, hotel: isHotel(x)})).join('') + '</div>' +
+      (back.length ? '<p class="sec">Backup food nearby</p><div class="tl">' + back.map(x => tlRow(x, {})).join('') + '</div>' : '');
   }
   drawMap();
   const books = plan.filter(x => x.kind === 'book').sort(byOrd);
@@ -703,7 +794,9 @@ function renderPlan() {
 $('dayChips').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if (!b) return; selDay = b.dataset.day; focusId = ''; try { sessionStorage.setItem(DK, selDay); } catch (x) {} renderPlan(); fitView(); });
 $('dayBody').addEventListener('click', e => {
   if (e.target.closest('a')) return;
-  const r = e.target.closest('[data-stop]'); if (r) focusStop(r.dataset.stop);
+  const sh = e.target.closest('[data-show]'); if (sh) { scrollTo({top: 0, behavior: 'smooth'}); focusStop(sh.dataset.show, true); return; }
+  if (e.target.closest('.x')) return;
+  const r = e.target.closest('[data-stop]'); if (r) focusStop(r.dataset.stop === focusId ? '' : r.dataset.stop);
 });
 $('dayBody').addEventListener('keydown', e => { const r = e.target.closest('[data-stop]'); if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); focusStop(r.dataset.stop); } });
 $('bookView').addEventListener('click', e => { const c = e.target.closest('[data-book]'); if (c && !e.target.closest('a')) focusBook(c.dataset.book); });
@@ -784,13 +877,11 @@ function flyCentre(ll, z, quick) {
   quick ? map.setView(c, z, {animate: false}) : map.flyTo(c, z, {duration: 1.1});
 }
 function markOn(id) { document.querySelectorAll('.mk.on').forEach(m => m.classList.remove('on')); if (!id) return; const m = document.querySelector('.mk[data-mk="' + CSS.escape(id) + '"]'); if (m) m.classList.add('on'); }
-function focusStop(id) {
+function focusStop(id, keep) {
+  if (!id) { focusId = ''; renderPlan(); markOn(''); if (tip && map) { map.removeLayer(tip); tip = null; } return; }
   const s = plan.find(x => x.id === id); if (!s) return;
-  focusId = id;
-  document.querySelectorAll('.stop.on').forEach(r => r.classList.remove('on'));
-  const row = document.querySelector('[data-stop="' + CSS.escape(id) + '"]'); if (row) row.classList.add('on');
+  if (!keep || focusId !== id) { focusId = id; renderPlan(); }
   if (!s.ll || !mapReady) return;
-  scrollTo({top: 0, behavior: 'smooth'});
   if (!mkById[id]) addMk(s.ll, 'sub', '', null, id);
   markOn(id);
   if (tip) map.removeLayer(tip);
@@ -802,7 +893,7 @@ function focusBook(id) {
   scrollTo({top: 0, behavior: 'smooth'});
   flyCentre(b.ll, 16);
 }
-$('mapFit').onclick = () => { focusId = ''; document.querySelectorAll('.stop.on').forEach(r => r.classList.remove('on')); markOn(''); if (tip) { map.removeLayer(tip); tip = null; } fitView(); };
+$('mapFit').onclick = () => { focusId = ''; renderPlan(); markOn(''); if (tip) { map.removeLayer(tip); tip = null; } fitView(); };
 $('checkView').addEventListener('change', e => {
   const id = e.target.dataset?.ck; if (!id) return;
   const c = plan.find(x => x.id === id); if (!c) return;
