@@ -310,11 +310,12 @@ body:has(#map:not([hidden])){overflow:hidden;overscroll-behavior:none;position:f
 .dt.h{background:#fff;color:#0a1733;border-radius:8px}
 .dt.g{background:#3a3a44}
 .dt.s{width:10px;height:10px;margin-top:8px;background:#9cc4ff}
-.tr .b{padding:0 0 28px}
-.tr h3{font-size:17px;font-weight:600;margin:0;line-height:1.3}
+.tr .b{padding:0 0 34px}
+.tr.sb .b{padding-bottom:24px}
+.tr h3{font-size:17px;font-weight:600;margin:0;line-height:1.35}
 .tr.sb h3{font-size:16px;font-weight:500}
-.tr .w{color:var(--mut);font-size:14px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tr .cp{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tr .w{color:var(--mut);font-size:14px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr .cp{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .cpi{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:500;color:#d9d9e0;background:#2a2a33;border-radius:999px;padding:4px 10px}
 .cpi.y{color:#ffd60a;background:rgba(255,214,10,.12)}
 .cpi svg,.hop svg,.xb svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -325,7 +326,7 @@ body:has(#map:not([hidden])){overflow:hidden;overscroll-behavior:none;position:f
 .xa{display:flex;gap:8px}
 .xb{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:0;border-radius:12px;font-weight:600;font-size:15px;text-decoration:none;color:#fff;background:#2a2a33}
 .xb.p{background:var(--pink)}
-.hop{display:grid;grid-template-columns:50px 26px minmax(0,1fr);column-gap:10px;margin:-14px 0 14px}
+.hop{display:grid;grid-template-columns:50px 26px minmax(0,1fr);column-gap:10px;margin:-20px 0 18px}
 .hop .rl{position:relative}
 .hop span{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px;min-height:22px}
 </style>
@@ -743,8 +744,8 @@ const cpi = ([i, t, y]) => '<span class="cpi' + (y ? ' y' : '') + '">' + IC[i] +
 function tlRow(s, opts) {
   const P = parts(s), n = stopNum[s.id], on = s.id === focusId;
   const dot = opts.hotel ? '<span class="dt h">H</span>' : n ? '<span class="dt">' + n + '</span>' : s.sub || !s.t ? '<span class="dt s"></span>' : '<span class="dt g"></span>';
-  const hop = opts.hop && P.go ? '<div class="hop"><div></div><div class="rl"></div><span>' + IC[P.go[0]] + esc(P.go[1]) + '</span></div>' : '';
-  const chips = (opts.hop ? [] : P.go ? [P.go] : []).concat(P.chips);
+  const hop = (opts.hop || opts.first) && P.go ? '<div class="hop"><div></div><div class="rl"></div><span>' + IC[P.go[0]] + esc(P.go[1]) + '</span></div>' : '';
+  const chips = (opts.hop || opts.first ? [] : P.go ? [P.go] : []).concat(P.chips);
   return hop + '<div class="tr' + (s.sub ? ' sb' : '') + (on ? ' on' : '') + '" data-stop="' + esc(s.id) + '" role="button" tabindex="0" aria-expanded="' + on + '">' +
     '<div class="t">' + esc(s.t || '') + '</div><div class="rl">' + dot + '</div><div class="b"><h3>' + esc(s.name) + (s.must ? '<span class="must">Must</span>' : '') + '</h3>' +
     (P.what ? '<div class="w">' + esc(P.what) + '</div>' : '') + (chips.length ? '<div class="cp">' + chips.map(cpi).join('') + '</div>' : '') +
@@ -777,7 +778,7 @@ function renderPlan() {
     const hb = plan.find(x => x.kind === 'book' && x.pid && x.ll), isHotel = x => hb && x.pid === hb.pid;
     stopNum = {}; let k = 0; main.forEach(x => { if (x.t && !x.sub && x.ll && !isHotel(x) && !x.far) stopNum[x.id] = ++k; });
     $('dayBody').innerHTML = '<h2 class="dh">' + esc(parseDay(d.date).toLocaleDateString('en-SG', {weekday: 'long', day: 'numeric', month: 'short'})) + ': ' + esc(d.title || '') + '</h2>' +
-      '<div class="tl">' + main.map((x, i) => tlRow(x, {hop: i > 0, hotel: isHotel(x)})).join('') + '</div>' +
+      '<div class="tl">' + main.map((x, i) => tlRow(x, {hop: i > 0, first: i === 0, hotel: isHotel(x)})).join('') + '</div>' +
       (back.length ? '<p class="sec">Backup food nearby</p><div class="tl">' + back.map(x => tlRow(x, {})).join('') + '</div>' : '');
   }
   drawMap();
