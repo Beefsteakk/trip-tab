@@ -245,10 +245,10 @@ html,body{background:var(--navy)}
 .mapbtn[hidden],#map[hidden]{display:none}
 #startView{position:relative;z-index:3}
 .mapbtn svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.wrap{position:relative;z-index:2;margin:42vh auto 0;min-height:70vh;background:var(--bg);border-radius:34px 34px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.35);padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+.wrap{position:fixed;z-index:2;left:0;right:0;top:34vh;bottom:0;margin:0 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none;background:var(--bg);border-radius:34px 34px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.35);padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 .wrap::before{content:"";position:absolute;top:8px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:rgba(255,255,255,.22);z-index:5}
 .top{border-radius:34px 34px 0 0;padding-top:22px;background:color-mix(in srgb,var(--bg) 88%,transparent)}
-.top.scrolled{padding-top:calc(10px + env(safe-area-inset-top,0px));border-radius:0}
+.top.scrolled{padding-top:12px}
 .top h1{font-size:34px}
 .top.scrolled h1{font-size:17px}
 .ib{background:var(--soft);width:44px;height:44px;border-radius:22px}
@@ -297,7 +297,7 @@ html,body{background:var(--navy)}
 .mk.sub.on{background:#fff}
 .leaflet-tooltip.tip{background:#1d1d23;color:#fff;border:0;border-radius:12px;padding:6px 11px;font:600 14px -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.5)}
 .leaflet-tooltip.tip::before{border-top-color:#1d1d23}
-@media(min-width:700px){.wrap{border-radius:34px;margin-bottom:40px}}
+.wrap::-webkit-scrollbar{display:none}
 .tl{padding:6px 12px 0 8px}
 .tr{display:grid;grid-template-columns:50px 26px minmax(0,1fr);column-gap:10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .tr .t{font-weight:700;font-size:17px;text-align:right;padding-top:2px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
@@ -683,7 +683,7 @@ function setMain(v) {
   const map = {plan: 'nPlan', spend: 'nSpend', book: 'nBook', check: 'nCheck'};
   for (const [k, id] of Object.entries(map)) { $(id).setAttribute('aria-pressed', k === v); $(k + 'View').hidden = k !== v; }
   $('fab').hidden = v !== 'spend'; $('fabbar').hidden = v !== 'spend';
-  scrollTo(0, 0); if (window.onScrollTop) window.onScrollTop();
+  $('appView').scrollTop = 0; if (window.onScrollTop) window.onScrollTop();
   if (typeof drawMap === 'function') drawMap();
 }
 $('nPlan').onclick = () => setMain('plan');
@@ -748,7 +748,7 @@ function tlRow(s, opts) {
   return hop + '<div class="tr' + (s.sub ? ' sb' : '') + (on ? ' on' : '') + '" data-stop="' + esc(s.id) + '" role="button" tabindex="0" aria-expanded="' + on + '">' +
     '<div class="t">' + esc(s.t || '') + '</div><div class="rl">' + dot + '</div><div class="b"><h3>' + esc(s.name) + (s.must ? '<span class="must">Must</span>' : '') + '</h3>' +
     (P.what ? '<div class="w">' + esc(P.what) + '</div>' : '') + (chips.length ? '<div class="cp">' + chips.map(cpi).join('') + '</div>' : '') +
-    '<div class="x">' + P.tip.map(t => '<p>' + esc(t) + '</p>').join('') + '<div class="xa">' + (s.ll ? '<button class="xb" data-show="' + esc(s.id) + '">' + IC.map + 'Show on map</button>' : '') +
+    '<div class="x">' + P.tip.map(t => '<p>' + esc(t) + '</p>').join('') + '<div class="xa">' +
     '<a class="xb p" href="' + esc(mapUrl(s)) + '" target="_blank" rel="noopener">' + PIN + 'Google Maps</a></div></div></div></div>';
 }
 function stopRow(s) {
@@ -794,7 +794,6 @@ function renderPlan() {
 $('dayChips').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if (!b) return; selDay = b.dataset.day; focusId = ''; try { sessionStorage.setItem(DK, selDay); } catch (x) {} renderPlan(); fitView(); });
 $('dayBody').addEventListener('click', e => {
   if (e.target.closest('a')) return;
-  const sh = e.target.closest('[data-show]'); if (sh) { scrollTo({top: 0, behavior: 'smooth'}); focusStop(sh.dataset.show, true); return; }
   if (e.target.closest('.x')) return;
   const r = e.target.closest('[data-stop]'); if (r) focusStop(r.dataset.stop === focusId ? '' : r.dataset.stop);
 });
@@ -805,7 +804,7 @@ $('bookView').addEventListener('click', e => { const c = e.target.closest('[data
 let map = null, layer = null, mapReady = false, tip = null, mkById = {};
 const CITY = [13.74, 100.535];  // fallback centre until the trip's own places load
 const LL = ll => [ll[1], ll[0]];   // stored as [lng, lat]
-function sheetH() { return Math.round(innerHeight * 0.58); }
+function sheetH() { return Math.max(0, Math.round(innerHeight - $('appView').getBoundingClientRect().top)); }
 function loadMap() {
   if (!code) return;
   if (window.L) return initMap();
@@ -881,6 +880,8 @@ function focusStop(id, keep) {
   if (!id) { focusId = ''; renderPlan(); markOn(''); if (tip && map) { map.removeLayer(tip); tip = null; } return; }
   const s = plan.find(x => x.id === id); if (!s) return;
   if (!keep || focusId !== id) { focusId = id; renderPlan(); }
+  const w = $('appView'), row = document.querySelector('[data-stop="' + CSS.escape(id) + '"]');
+  if (row) { const off = row.getBoundingClientRect().top - w.getBoundingClientRect().top - document.querySelector('.top').offsetHeight - 10; w.scrollTo({top: w.scrollTop + off, behavior: 'smooth'}); }
   if (!s.ll || !mapReady) return;
   if (!mkById[id]) addMk(s.ll, 'sub', '', null, id);
   markOn(id);
@@ -890,7 +891,6 @@ function focusStop(id, keep) {
 }
 function focusBook(id) {
   const b = plan.find(x => x.id === id); if (!b || !b.ll || !mapReady) return;
-  scrollTo({top: 0, behavior: 'smooth'});
   flyCentre(b.ll, 16);
 }
 $('mapFit').onclick = () => { focusId = ''; renderPlan(); markOn(''); if (tip) { map.removeLayer(tip); tip = null; } fitView(); };
@@ -1090,9 +1090,10 @@ if (!code) showStart();
 else {
   $('appView').hidden = false;
   const topEl = document.querySelector('.top'), heroEl = document.querySelector('.hero');
-  const onScroll = () => topEl.classList.toggle('scrolled', main === 'spend' ? heroEl.getBoundingClientRect().bottom < topEl.offsetHeight + 4 : scrollY > 24);
+  const wrapEl = $('appView');
+  const onScroll = () => topEl.classList.toggle('scrolled', main === 'spend' ? heroEl.getBoundingClientRect().bottom < wrapEl.getBoundingClientRect().top + topEl.offsetHeight + 4 : wrapEl.scrollTop > 24);
   window.onScrollTop = onScroll;
-  addEventListener('scroll', onScroll, {passive: true}); onScroll();
+  wrapEl.addEventListener('scroll', onScroll, {passive: true}); onScroll();
   if (localLoad()) { mode = 'live'; itemsLoaded = cfgLoaded = true; pending.forEach(applyOp); }
   render(); setMain(['plan', 'spend', 'book', 'check'].includes(main) ? main : 'plan'); pull(); loadMap();
   setInterval(() => { if (!document.hidden) pull(); }, 8000);
