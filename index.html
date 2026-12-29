@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="anonymous">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="Split trip spends with friends and see who owes whom.">
 <style>
@@ -235,9 +235,12 @@ input[type=date].in::-webkit-datetime-edit{padding:0}
 :root,:root[data-theme]{color-scheme:dark;--bg:#16161b;--ink:#ffffff;--mut:#9b9ba7;--line:rgba(255,255,255,.07);--soft:#25252c;--card:#1d1d23;--pink:#3d8bff;--pinkd:#6aa8ff;--sun:#ffd60a;--plum:#0a1733;--ok:#32d74b;--navy:#0a1733}
 html,body{background:var(--navy)}
 #map{position:fixed;inset:0;z-index:0;background:var(--navy)}
-#map .maplibregl-ctrl-attrib{font-size:10px;background:rgba(10,23,51,.6);color:#b8c2d8}
-#map .maplibregl-ctrl-attrib a{color:#b8c2d8}
-#map .maplibregl-ctrl-top-left{top:env(safe-area-inset-top,0px)}
+#map.leaflet-container{background:var(--navy);font:inherit}
+#map .leaflet-control-attribution{font-size:9px;background:rgba(10,23,51,.6);color:#b8c2d8;border-radius:0 0 0 8px}
+#map .leaflet-control-attribution a{color:#b8c2d8}
+#map .leaflet-top{top:env(safe-area-inset-top,0px)}
+#map .sat{filter:saturate(.85) brightness(.85)}
+.mkw{background:none;border:0}
 .mapbtn{position:fixed;z-index:1;top:calc(12px + env(safe-area-inset-top,0px));right:16px;width:48px;height:48px;border-radius:24px;border:1px solid rgba(255,255,255,.12);background:rgba(28,34,52,.78);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);display:grid;place-items:center;color:#fff}
 .mapbtn svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .wrap{position:relative;z-index:2;margin:42vh auto 0;min-height:70vh;background:var(--bg);border-radius:34px 34px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.35);padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
@@ -290,8 +293,8 @@ html,body{background:var(--navy)}
 .mk.home{border-radius:9px;background:#fff;color:#0a1733;width:28px;height:28px}
 .mk.on{transform:scale(1.35);background:#fff;color:var(--pink);z-index:3}
 .mk.sub.on{background:#fff}
-.maplibregl-popup-content{background:#1d1d23;color:#fff;border-radius:14px;padding:8px 12px;font:600 14px -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.5)}
-.maplibregl-popup-tip{border-top-color:#1d1d23!important;border-bottom-color:#1d1d23!important}
+.leaflet-tooltip.tip{background:#1d1d23;color:#fff;border:0;border-radius:12px;padding:6px 11px;font:600 14px -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.leaflet-tooltip.tip::before{border-top-color:#1d1d23}
 @media(min-width:700px){.wrap{border-radius:34px;margin-bottom:40px}}
 </style>
 </head>
@@ -703,96 +706,99 @@ $('dayBody').addEventListener('keydown', e => { const r = e.target.closest('[dat
 $('bookView').addEventListener('click', e => { const c = e.target.closest('[data-book]'); if (c && !e.target.closest('a')) focusBook(c.dataset.book); });
 
 /* ---------- map ---------- */
-let map = null, markers = [], mapReady = false, popup = null;
-const CITY = [100.535, 13.74];  // fallback centre until the trip's own places load
-const sheetPad = () => ({top: 70, left: 40, right: 40, bottom: Math.round(innerHeight * 0.58) + 20});
+let map = null, layer = null, mapReady = false, tip = null, mkById = {};
+const CITY = [13.74, 100.535];  // fallback centre until the trip's own places load
+const LL = ll => [ll[1], ll[0]];   // stored as [lng, lat]
+function sheetH() { return Math.round(innerHeight * 0.58); }
 function loadMap() {
-  if (!code || window.maplibregl) return initMap();
+  if (!code) return;
+  if (window.L) return initMap();
   const sc = document.createElement('script');
-  sc.src = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'; sc.crossOrigin = 'anonymous';
-  sc.onload = initMap; sc.onerror = () => {}; document.head.appendChild(sc);
+  sc.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'; sc.crossOrigin = 'anonymous';
+  sc.onload = initMap; document.head.appendChild(sc);
 }
 function initMap() {
-  if (map || !window.maplibregl) return;
+  if (map || !window.L) return;
   try {
-    map = new maplibregl.Map({
-      container: 'map', attributionControl: false, center: CITY, zoom: 11.5, pitchWithRotate: false, dragRotate: false,
-      style: {version: 8, sources: {
-        sat: {type: 'raster', tileSize: 256, maxzoom: 18, tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], attribution: 'Imagery © Esri, Maxar, Earthstar Geographics'},
-        lab: {type: 'raster', tileSize: 256, tiles: ['a', 'b', 'c', 'd'].map(x => 'https://' + x + '.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}@2x.png'), attribution: '© OpenStreetMap contributors © CARTO'}},
-        layers: [{id: 'bg', type: 'background', paint: {'background-color': '#0a1733'}},
-          {id: 'sat', type: 'raster', source: 'sat', paint: {'raster-opacity': .62, 'raster-saturation': -.15, 'raster-brightness-max': .8, 'raster-contrast': .08}},
-          {id: 'lab', type: 'raster', source: 'lab', paint: {'raster-opacity': .95}}]}
-    });
-    map.touchZoomRotate.disableRotation();
-    map.addControl(new maplibregl.AttributionControl({compact: true}), 'top-left');
-    map.on('load', () => {
-      map.addSource('route', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
-      map.addLayer({id: 'route-glow', type: 'line', source: 'route', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#6aa8ff', 'line-width': 9, 'line-opacity': .18, 'line-blur': 3}});
-      map.addLayer({id: 'route', type: 'line', source: 'route', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#9cc4ff', 'line-width': 3, 'line-opacity': .9}});
-      mapReady = true; drawMap(true);
-    });
-    $('mapFit').hidden = false;
+    map = L.map('map', {zoomControl: false, attributionControl: true, zoomSnap: 0.25, center: CITY, zoom: 12});
+    map.attributionControl.setPrefix(false).setPosition('topleft');
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom: 19, maxNativeZoom: 18, opacity: .6, className: 'sat', attribution: 'Imagery © Esri, Maxar'}).addTo(map);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png', {maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap © CARTO'}).addTo(map);
+    layer = L.layerGroup().addTo(map);
+    mapReady = true; $('mapFit').hidden = false;
+    drawMap(true);
   } catch (e) { map = null; }
 }
-function setRoute(coords) { if (mapReady) map.getSource('route').setData({type: 'FeatureCollection', features: coords.length > 1 ? [{type: 'Feature', geometry: {type: 'LineString', coordinates: coords}}] : []}); }
 function addMk(ll, cls, label, onClick, id) {
-  const el = document.createElement('div'); el.className = 'mk ' + cls; el.textContent = label || ''; if (id) el.dataset.mk = id;
-  if (onClick) el.addEventListener('click', ev => { ev.stopPropagation(); onClick(); });
-  markers.push(new maplibregl.Marker({element: el}).setLngLat(ll).addTo(map));
+  const sz = cls.includes('sub') ? 16 : 32;
+  const m = L.marker(LL(ll), {icon: L.divIcon({className: 'mkw', html: '<div class="mk ' + cls + '"' + (id ? ' data-mk="' + esc(id) + '"' : '') + '>' + esc(label || '') + '</div>', iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2]}), keyboard: false});
+  if (onClick) m.on('click', onClick);
+  m.addTo(layer); if (id) mkById[id] = m; return m;
 }
-function hotelLL() { const h = plan.find(x => x.kind === 'book' && x.ll); return h ? h.ll : CITY; }
+function addRoute(pts, dashed) {
+  if (pts.length < 2) return;
+  L.polyline(pts.map(LL), {color: '#6aa8ff', weight: 10, opacity: .16, lineCap: 'round', interactive: false}).addTo(layer);
+  L.polyline(pts.map(LL), {color: '#9cc4ff', weight: 3, opacity: .95, dashArray: dashed ? '6 8' : null, lineCap: 'round', interactive: false}).addTo(layer);
+}
+function hotelLL() { const h = plan.find(x => x.kind === 'book' && x.ll); return h ? h.ll : [CITY[1], CITY[0]]; }
 let lastDrawn = '';
 function drawMap(force) {
   if (!mapReady) return;
-  const key = main + '|' + selDay + '|' + JSON.stringify(plan.filter(x => x.ll).map(x => [x.id, x.ll, x.day]));
+  const key = main + '|' + selDay + '|' + JSON.stringify(plan.filter(x => x.ll || x.from).map(x => [x.id, x.ll, x.day]));
   if (key === lastDrawn && !force) return; lastDrawn = key;
-  markers.forEach(m => m.remove()); markers = [];
-  if (popup) { popup.remove(); popup = null; }
+  layer.clearLayers(); mkById = {};
+  if (tip) { map.removeLayer(tip); tip = null; }
   if (main === 'book') {
+    const fl = plan.find(x => x.kind === 'book' && x.from);
+    if (fl) addRoute([fl.from, hotelLL()], true);
     addMk(hotelLL(), 'home', 'H', () => focusBook('b-hotel'));
-    const fl = plan.find(x => x.kind === 'book' && x.from); setRoute(fl ? [fl.from, hotelLL()] : []);
   } else if (main === 'plan') {
-    const stops = plan.filter(x => x.kind === 'stop' && x.day === selDay && x.ll && !x.bk).sort(byOrd);
+    const stops = plan.filter(x => x.kind === 'stop' && x.day === selDay && x.ll && !x.bk && !x.far).sort(byOrd);
+    addRoute(stops.filter(x => stopNum[x.id]).map(x => x.ll));
     addMk(hotelLL(), 'home', 'H');
     stops.forEach(x => addMk(x.ll, stopNum[x.id] ? '' : 'sub', stopNum[x.id] ? String(stopNum[x.id]) : '', () => focusStop(x.id), x.id));
-    setRoute(stops.filter(x => stopNum[x.id]).map(x => x.ll));
     if (focusId) markOn(focusId);
   } else {
     addMk(hotelLL(), 'home', 'H');
-    setRoute([]);
   }
   fitView(true);
 }
 function fitView(quick) {
   if (!mapReady) return;
   let pts = [];
-  if (main === 'book') pts = plan.filter(x => x.kind === 'book' && x.ll).map(x => x.ll).concat(plan.filter(x => x.kind === 'book' && x.from).map(x => x.from));
+  if (main === 'book') pts = plan.filter(x => x.kind === 'book' && (x.ll || x.from)).flatMap(x => [x.ll, x.from].filter(Boolean));
   else if (main === 'plan') pts = plan.filter(x => x.kind === 'stop' && x.day === selDay && x.ll && !x.bk && !x.far).map(x => x.ll);
-  if (pts.length < 2) { map.easeTo({center: pts[0] || hotelLL(), zoom: 13.5, padding: sheetPad(), duration: quick ? 0 : 800}); return; }
-  const b = pts.reduce((bb, p) => bb.extend(p), new maplibregl.LngLatBounds(pts[0], pts[0]));
-  map.fitBounds(b, {padding: sheetPad(), maxZoom: 15.5, duration: quick ? 0 : 900});
+  const opt = {paddingTopLeft: [40, 70], paddingBottomRight: [40, sheetH() + 20], maxZoom: 15.5, animate: !quick, duration: .9};
+  if (pts.length < 2) { flyCentre(pts[0] || hotelLL(), 14, quick); return; }
+  map.flyToBounds(L.latLngBounds(pts.map(LL)), opt);
+  if (quick) map.fitBounds(L.latLngBounds(pts.map(LL)), {...opt, animate: false});
 }
-function markOn(id) { document.querySelectorAll('.mk.on').forEach(m => m.classList.remove('on')); const m = document.querySelector('.mk[data-mk="' + CSS.escape(id) + '"]'); if (m) m.classList.add('on'); }
+function flyCentre(ll, z, quick) {
+  // keep the place in the strip of map above the sheet
+  const pt = map.project(LL(ll), z).add([0, sheetH() / 2 - 20]);
+  const c = map.unproject(pt, z);
+  quick ? map.setView(c, z, {animate: false}) : map.flyTo(c, z, {duration: 1.1});
+}
+function markOn(id) { document.querySelectorAll('.mk.on').forEach(m => m.classList.remove('on')); if (!id) return; const m = document.querySelector('.mk[data-mk="' + CSS.escape(id) + '"]'); if (m) m.classList.add('on'); }
 function focusStop(id) {
   const s = plan.find(x => x.id === id); if (!s) return;
   focusId = id;
   document.querySelectorAll('.stop.on').forEach(r => r.classList.remove('on'));
   const row = document.querySelector('[data-stop="' + CSS.escape(id) + '"]'); if (row) row.classList.add('on');
   if (!s.ll || !mapReady) return;
-  if (s.bk) drawMap(true);
   scrollTo({top: 0, behavior: 'smooth'});
-  if (s.bk) addMk(s.ll, 'sub on', '', null, id); else markOn(id);
-  if (popup) popup.remove();
-  popup = new maplibregl.Popup({offset: 18, closeButton: false}).setLngLat(s.ll).setText((s.t ? s.t + '  ' : '') + s.name).addTo(map);
-  map.flyTo({center: s.ll, zoom: 16, padding: sheetPad(), duration: 1100, essential: true});
+  if (!mkById[id]) addMk(s.ll, 'sub', '', null, id);
+  markOn(id);
+  if (tip) map.removeLayer(tip);
+  tip = L.tooltip({direction: 'top', offset: [0, -16], permanent: true, className: 'tip'}).setLatLng(LL(s.ll)).setContent(esc((s.t ? s.t + '  ' : '') + s.name)).addTo(map);
+  flyCentre(s.ll, 16.5);
 }
 function focusBook(id) {
   const b = plan.find(x => x.id === id); if (!b || !b.ll || !mapReady) return;
   scrollTo({top: 0, behavior: 'smooth'});
-  map.flyTo({center: b.ll, zoom: 15.5, padding: sheetPad(), duration: 1100});
+  flyCentre(b.ll, 16);
 }
-$('mapFit').onclick = () => { focusId = ''; document.querySelectorAll('.stop.on').forEach(r => r.classList.remove('on')); markOn(''); if (popup) { popup.remove(); popup = null; } fitView(); };
+$('mapFit').onclick = () => { focusId = ''; document.querySelectorAll('.stop.on').forEach(r => r.classList.remove('on')); markOn(''); if (tip) { map.removeLayer(tip); tip = null; } fitView(); };
 $('checkView').addEventListener('change', e => {
   const id = e.target.dataset?.ck; if (!id) return;
   const c = plan.find(x => x.id === id); if (!c) return;
