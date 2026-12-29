@@ -670,7 +670,7 @@ function ckRow(c) {
     '<button class="x" data-ckdel="' + esc(c.id) + '" aria-label="Remove ' + esc(c.text) + '">×</button></div>';
 }
 function renderPlan() {
-  const sig = JSON.stringify(plan) + '|' + selDay + '|' + mode;
+  const sig = JSON.stringify([...plan].sort((a, b) => a.id < b.id ? -1 : 1)) + '|' + selDay + '|' + mode;
   if (sig === planSig) return; planSig = sig;
   const days = plan.filter(x => x.kind === 'day').sort(byOrd);
   if (!days.length) {
@@ -745,7 +745,7 @@ function hotelLL() { const h = plan.find(x => x.kind === 'book' && x.ll); return
 let lastDrawn = '';
 function drawMap(force) {
   if (!mapReady) return;
-  const key = main + '|' + selDay + '|' + JSON.stringify(plan.filter(x => x.ll || x.from).map(x => [x.id, x.ll, x.day]));
+  const key = main + '|' + selDay + '|' + JSON.stringify(plan.filter(x => x.ll || x.from).map(x => [x.id, x.ll, x.day, x.ord]).sort((a, b) => a[0] < b[0] ? -1 : 1));
   if (key === lastDrawn && !force) return; lastDrawn = key;
   layer.clearLayers(); mkById = {};
   if (tip) { map.removeLayer(tip); tip = null; }
@@ -793,7 +793,7 @@ function focusStop(id) {
   markOn(id);
   if (tip) map.removeLayer(tip);
   tip = L.tooltip({direction: 'top', offset: [0, -16], permanent: true, className: 'tip'}).setLatLng(LL(s.ll)).setContent(esc((s.t ? s.t + '  ' : '') + s.name)).addTo(map);
-  flyCentre(s.ll, 16.5);
+  flyCentre(s.ll, 16);
 }
 function focusBook(id) {
   const b = plan.find(x => x.id === id); if (!b || !b.ll || !mapReady) return;
