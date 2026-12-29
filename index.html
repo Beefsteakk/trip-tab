@@ -239,7 +239,7 @@ html,body{background:var(--navy)}
 #map .leaflet-control-attribution{font-size:9px;background:rgba(10,23,51,.6);color:#b8c2d8;border-radius:0 0 0 8px}
 #map .leaflet-control-attribution a{color:#b8c2d8}
 #map .leaflet-top{top:env(safe-area-inset-top,0px)}
-#map .sat{filter:saturate(.85) brightness(.85)}
+#map .sat{filter:contrast(1.08) brightness(1.05)}
 .mkw{background:none;border:0}
 .mapbtn{position:fixed;z-index:1;top:calc(12px + env(safe-area-inset-top,0px));right:16px;width:48px;height:48px;border-radius:24px;border:1px solid rgba(255,255,255,.12);background:rgba(28,34,52,.78);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);display:grid;place-items:center;color:#fff}
 .mapbtn svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -682,7 +682,8 @@ function renderPlan() {
     const d = days.find(x => x.date === selDay);
     const stops = plan.filter(x => x.kind === 'stop' && x.day === selDay).sort(byOrd);
     const main = stops.filter(x => !x.bk), back = stops.filter(x => x.bk);
-    stopNum = {}; let k = 0; main.forEach(x => { if (x.t && !x.sub && x.ll) stopNum[x.id] = ++k; });
+    const hb = plan.find(x => x.kind === 'book' && x.pid && x.ll), isHotel = x => hb && x.pid === hb.pid;
+    stopNum = {}; let k = 0; main.forEach(x => { if (x.t && !x.sub && x.ll && !isHotel(x) && !x.far) stopNum[x.id] = ++k; });
     $('dayBody').innerHTML = '<h2 class="dh">' + esc(parseDay(d.date).toLocaleDateString('en-SG', {weekday: 'long', day: 'numeric', month: 'short'})) + ': ' + esc(d.title || '') + '</h2>' +
       (d.note ? '<p class="dn">' + esc(d.note) + '</p>' : '') + main.map(stopRow).join('') +
       (back.length ? '<p class="sec">Backup food nearby</p>' + back.map(stopRow).join('') : '');
@@ -722,8 +723,8 @@ function initMap() {
   try {
     map = L.map('map', {zoomControl: false, attributionControl: true, zoomSnap: 0.25, center: CITY, zoom: 12});
     map.attributionControl.setPrefix(false).setPosition('topleft');
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom: 19, maxNativeZoom: 18, opacity: .6, className: 'sat', attribution: 'Imagery © Esri, Maxar'}).addTo(map);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png', {maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap © CARTO'}).addTo(map);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom: 19, maxNativeZoom: 18, opacity: .5, className: 'sat', attribution: 'Imagery and labels © Esri, Maxar'}).addTo(map);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {maxZoom: 19, maxNativeZoom: 18, opacity: .9}).addTo(map);
     layer = L.layerGroup().addTo(map);
     mapReady = true; $('mapFit').hidden = false;
     drawMap(true);
@@ -754,9 +755,10 @@ function drawMap(force) {
     addMk(hotelLL(), 'home', 'H', () => focusBook('b-hotel'));
   } else if (main === 'plan') {
     const stops = plan.filter(x => x.kind === 'stop' && x.day === selDay && x.ll && !x.bk && !x.far).sort(byOrd);
-    addRoute(stops.filter(x => stopNum[x.id]).map(x => x.ll));
+    const hp = (plan.find(x => x.kind === 'book' && x.pid && x.ll) || {}).pid;
+    addRoute(stops.filter(x => x.t && !x.sub).map(x => x.ll));
     addMk(hotelLL(), 'home', 'H');
-    stops.forEach(x => addMk(x.ll, stopNum[x.id] ? '' : 'sub', stopNum[x.id] ? String(stopNum[x.id]) : '', () => focusStop(x.id), x.id));
+    stops.filter(x => !(hp && x.pid === hp)).forEach(x => addMk(x.ll, stopNum[x.id] ? '' : 'sub', stopNum[x.id] ? String(stopNum[x.id]) : '', () => focusStop(x.id), x.id));
     if (focusId) markOn(focusId);
   } else {
     addMk(hotelLL(), 'home', 'H');
