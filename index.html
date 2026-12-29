@@ -242,6 +242,8 @@ html,body{background:var(--navy)}
 #map .sat{filter:contrast(1.08) brightness(1.05)}
 .mkw{background:none;border:0}
 .mapbtn{position:fixed;z-index:1;top:calc(12px + env(safe-area-inset-top,0px));right:16px;width:48px;height:48px;border-radius:24px;border:1px solid rgba(255,255,255,.12);background:rgba(28,34,52,.78);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);display:grid;place-items:center;color:#fff}
+.mapbtn[hidden],#map[hidden]{display:none}
+#startView{position:relative;z-index:3}
 .mapbtn svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .wrap{position:relative;z-index:2;margin:42vh auto 0;min-height:70vh;background:var(--bg);border-radius:34px 34px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.35);padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 .wrap::before{content:"";position:absolute;top:8px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:rgba(255,255,255,.22);z-index:5}
@@ -449,7 +451,7 @@ html,body{background:var(--navy)}
     <p class="hint">The starting rate is Revolut's rate on 18 Dec 2026. Change it to the rate you actually get, such as YouTrip's. All baht spends use this one rate.</p>
     <p class="hint" id="cStore"></p>
     <button class="ghost" id="cCopySum" style="margin-top:10px;width:100%">Copy a summary to send</button>
-    <a class="ghost" href="./" style="margin-top:8px;width:100%;display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit">Start another trip</a>
+    <a class="ghost" href="./?new=1" style="margin-top:8px;width:100%;display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit">Start another trip</a>
   </div>
 </div>
 
@@ -978,6 +980,8 @@ $('cCopy').onclick = () => navigator.clipboard?.writeText(link()).then(() => toa
 /* start */
 function snap() {}
 function showStart() {
+  $('map').hidden = true; $('mapFit').hidden = true;
+  try { const r0 = JSON.parse(localStorage.getItem(RK) || '[]'); if (r0.length && !new URLSearchParams(location.search).has('new')) { location.replace('?t=' + encodeURIComponent(r0[0].code)); return; } } catch (e) {}
   $('startView').hidden = false; $('fab').hidden = true; $('fabbar').hidden = true;
   let r = []; try { r = JSON.parse(localStorage.getItem(RK) || '[]'); } catch (e) {}
   $('sRecent').innerHTML = r.length ? '<span class="fl">Your trips on this phone</span>' + r.map(x => '<a href="?t=' + encodeURIComponent(x.code) + '"><span>' + esc(x.name || 'Trip') + '</span><span aria-hidden="true">›</span></a>').join('') : '';
